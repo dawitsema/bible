@@ -36,9 +36,12 @@ class RemoteBibleCacheStore(context: Context) {
         }.getOrDefault(0)
     }
 
-    suspend fun recordApiBibleRequest(): Int = withContext(Dispatchers.IO) {
+    suspend fun recordApiBibleRequest(): Int = recordApiBibleRequests(1)
+
+    suspend fun recordApiBibleRequests(delta: Int): Int = withContext(Dispatchers.IO) {
+        if (delta <= 0) return@withContext loadApiBibleMonthlyUsed()
         val month = currentMonthKey()
-        val next = loadApiBibleMonthlyUsed() + 1
+        val next = loadApiBibleMonthlyUsed() + delta
         runCatching {
             apiQuotaFile.writeText(
                 JSONObject().apply {
@@ -288,6 +291,17 @@ class RemoteBibleCacheStore(context: Context) {
     fun getCachedChapterCount(translationId: String): Int {
         val dir = File(chaptersDir, safeId(translationId))
         return if (dir.exists()) dir.listFiles()?.count { it.isFile && it.name.endsWith(".json") } ?: 0 else 0
+    }
+
+    suspend fun getCachedChapterKeys(translationId: String): Set<String> = withContext(Dispatchers.IO) {
+        val dir = File(chaptersDir, safeId(translationId))
+        if (!dir.exists()) return@withContext emptySet()
+        dir.listFiles()
+            ?.asSequence()
+            ?.filter { it.isFile && it.name.endsWith(".json") }
+            ?.map { it.name.removeSuffix(".json") }
+            ?.toSet()
+            ?: emptySet()
     }
 
     suspend fun searchCachedChapters(

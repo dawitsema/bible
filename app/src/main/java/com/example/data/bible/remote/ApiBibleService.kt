@@ -52,9 +52,40 @@ class ApiBibleService(
      */
     fun isConfigured(): Boolean = gateway.isAvailable()
 
+    data class BooksFetchResult(
+        val books: List<BibleBook>,
+        val cacheHit: Boolean,
+    )
+
+    data class ChapterFetchResult(
+        val verses: List<BibleVerse>,
+        val cacheHit: Boolean,
+    )
+
+    data class BookChapterPayload(
+        val chapter: Int,
+        val verses: List<BibleVerse>,
+        val cacheHit: Boolean,
+    )
+
+    data class BookBatchFetchResult(
+        val bookCode: String,
+        val chapters: List<BookChapterPayload>,
+        val missingChapters: List<Int>,
+        val cacheHits: Int,
+        val upstreamFetches: Int,
+        val rateLimited: Boolean,
+    )
+
+    class FunctionNotDeployedException(message: String) : IllegalStateException(message)
+
     suspend fun fetchBooks(
         @Suppress("UNUSED_PARAMETER") remoteBibleId: String = TwoBibleCatalog.NASV_API_BIBLE_ID,
-    ): Result<List<BibleBook>> = withContext(Dispatchers.IO) {
+    ): Result<List<BibleBook>> = fetchBooksWithCacheMeta(remoteBibleId).map { it.books }
+
+    suspend fun fetchBooksWithCacheMeta(
+        @Suppress("UNUSED_PARAMETER") remoteBibleId: String = TwoBibleCatalog.NASV_API_BIBLE_ID,
+    ): Result<BooksFetchResult> = withContext(Dispatchers.IO) {
         if (!isConfigured()) {
             return@withContext Result.failure(
                 IllegalStateException("Firebase NASV proxy is not initialized yet."),
@@ -63,7 +94,11 @@ class ApiBibleService(
         runCatching {
             val raw = gateway.call(FN_GET_NASV_BOOKS)
             val json = toJsonObject(raw)
-            parseApiBibleBooks(json.toString())
+            val cacheHit = extractCacheHit(raw)
+            BooksFetchResult(
+                books = parseApiBibleBooks(json.toString()),
+                cacheHit = cacheHit,
+            )
         }.recoverCatching { err ->
             throw IllegalStateException(mapFriendlyError(err))
         }
@@ -73,7 +108,13 @@ class ApiBibleService(
         @Suppress("UNUSED_PARAMETER") remoteBibleId: String = TwoBibleCatalog.NASV_API_BIBLE_ID,
         bookCode: String,
         chapter: Int,
-    ): Result<List<BibleVerse>> = withContext(Dispatchers.IO) {
+    ): Result<List<BibleVerse>> = fetchChapterVersesWithCacheMeta(remoteBibleId, bookCode, chapter).map { it.verses }
+
+    suspend fun fetchChapterVersesWithCacheMeta(
+        @Suppress("UNUSED_PARAMETER") remoteBibleId: String = TwoBibleCatalog.NASV_API_BIBLE_ID,
+        bookCode: String,
+        chapter: Int,
+    ): Result<ChapterFetchResult> = withContext(Dispatchers.IO) {
         if (!isConfigured()) {
             return@withContext Result.failure(
                 IllegalStateException("Firebase NASV proxy is not initialized yet."),
@@ -94,8 +135,42 @@ class ApiBibleService(
                 ),
             )
             val content = extractChapterContent(raw)
-            parseApiBibleChapterContent(content, normalizedBook, chapter)
+            val cacheHit = extractCacheHit(raw)
+            ChapterFetchResult(
+                verses = parseApiBibleChapterContent(content, normalizedBook, chapter),
+                cacheHit = cacheHit,
+            )
         }.recoverCatching { err ->
+            throw IllegalStateException(mapFriendlyError(err))
+        }
+    }
+
+    suspend fun fetchBookChapters(
+        bookCode: String,
+        chapters: List<Int>? = null,
+    ): Result<BookBatchFetchResult> = withContext(Dispatchers.IO) {
+        if (!isConfigured()) {
+            return@withContext Result.failure(
+                IllegalStateException("Firebase NASV proxy is not initialized yet."),
+            )
+        }
+        val normalizedBook = bookCode.trim().uppercase()
+        if (normalizedBook !in CanonicalBibleCatalog.byCode.keys) {
+            return@withContext Result.failure(
+                IllegalArgumentException("Invalid Bible book code: $normalizedBook"),
+            )
+        }
+        val payload = mutableMapOf<String, Any>("bookCode" to normalizedBook)
+        if (!chapters.isNullOrEmpty()) {
+            payload["chapters"] = chapters.distinct().sorted()
+        }
+        runCatching {
+            val raw = gateway.call(FN_GET_NASV_BOOK, payload)
+            parseBookBatchResponse(raw, normalizedBook)
+        }.recoverCatching { err ->
+            if (err is FirebaseFunctionsException && err.code == FirebaseFunctionsException.Code.NOT_FOUND) {
+                throw FunctionNotDeployedException(mapFriendlyError(err))
+            }
             throw IllegalStateException(mapFriendlyError(err))
         }
     }
@@ -104,6 +179,7 @@ class ApiBibleService(
         const val DEFAULT_REGION = "us-central1"
         const val FN_GET_NASV_BOOKS = "getNasvBooks"
         const val FN_GET_NASV_CHAPTER = "getNasvChapter"
+        const val FN_GET_NASV_BOOK = "getNasvBook"
 
         private val HEADING_REGEX = Regex(
             pattern = """<(?:p|div)[^>]*class="[^"]*\bs\d?\b[^"]*"[^>]*>(.*?)</(?:p|div)>""",
@@ -136,6 +212,50 @@ class ApiBibleService(
                 }
             }
             return err.message?.takeIf { it.isNotBlank() } ?: "Could not reach Firebase NASV service."
+        }
+
+        fun extractCacheHit(raw: Any?): Boolean = when (raw) {
+            is Map<*, *> -> (raw["cacheHit"] as? Boolean) ?: false
+            is JSONObject -> raw.optBoolean("cacheHit", false)
+            else -> false
+        }
+
+        fun parseBookBatchResponse(raw: Any?, fallbackBookCode: String): BookBatchFetchResult {
+            val json = toJsonObject(raw)
+            val bookCode = json.optString("bookCode", fallbackBookCode).trim().uppercase()
+                .ifBlank { fallbackBookCode }
+            val chaptersArr = json.optJSONArray("chapters") ?: JSONArray()
+            val chapters = mutableListOf<BookChapterPayload>()
+            for (i in 0 until chaptersArr.length()) {
+                val obj = chaptersArr.optJSONObject(i) ?: continue
+                val chNum = obj.optInt("chapter", 0)
+                if (chNum !in 1..150) continue
+                val content = obj.optString("content", "")
+                val verses = parseApiBibleChapterContent(content, bookCode, chNum)
+                if (verses.isNotEmpty()) {
+                    chapters.add(
+                        BookChapterPayload(
+                            chapter = chNum,
+                            verses = verses,
+                            cacheHit = obj.optBoolean("cacheHit", false),
+                        )
+                    )
+                }
+            }
+            val missingArr = json.optJSONArray("missingChapters") ?: JSONArray()
+            val missing = mutableListOf<Int>()
+            for (i in 0 until missingArr.length()) {
+                val chNum = missingArr.optInt(i, 0)
+                if (chNum in 1..150) missing.add(chNum)
+            }
+            return BookBatchFetchResult(
+                bookCode = bookCode,
+                chapters = chapters.sortedBy { it.chapter },
+                missingChapters = missing.distinct().sorted(),
+                cacheHits = json.optInt("cacheHits", chapters.count { it.cacheHit }),
+                upstreamFetches = json.optInt("upstreamFetches", chapters.count { !it.cacheHit }),
+                rateLimited = json.optBoolean("rateLimited", false),
+            )
         }
 
         fun extractChapterContent(raw: Any?): String = when (raw) {

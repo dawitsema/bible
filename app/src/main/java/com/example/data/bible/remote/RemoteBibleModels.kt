@@ -61,6 +61,21 @@ data class RemoteTranslationItem(
     )
 }
 
+data class BibleDownloadState(
+    val translationId: String,
+    val isDownloading: Boolean = false,
+    val completedChapters: Int = 0,
+    val totalChapters: Int = 1_189,
+    val currentBookName: String = "",
+    val upstreamRequests: Int = 0,
+    val cacheHits: Int = 0,
+    val errorMessage: String? = null,
+    val isComplete: Boolean = false,
+) {
+    val progressFraction: Float
+        get() = if (totalChapters <= 0) 0f else (completedChapters.toFloat() / totalChapters).coerceIn(0f, 1f)
+}
+
 data class RemoteBibleCatalogState(
     val isLoading: Boolean = false,
     val apiBibleConfigured: Boolean = false,
@@ -71,6 +86,7 @@ data class RemoteBibleCatalogState(
     val items: List<RemoteTranslationItem> = emptyList(),
     val enabledIds: Set<String> = emptySet(),
     val cachedChapterCounts: Map<String, Int> = emptyMap(),
+    val downloads: Map<String, BibleDownloadState> = emptyMap(),
     val errorMessage: String? = null,
     val lastUpdatedEpochMs: Long = 0L,
 ) {
@@ -258,7 +274,7 @@ object TwoBibleCatalog {
         isPriorityMatch = true,
     )
 
-    const val NASV_API_BIBLE_ID = "a81b73293d3080c9-01"
+    const val NASV_API_BIBLE_ID = "1e917eb2e5eb39ef-01"
 
     val AMH_NASV_ITEM = RemoteTranslationItem(
         id = TranslationInfo.ID_AMH_NASV,
@@ -270,7 +286,7 @@ object TwoBibleCatalog {
         languageCode = "amh",
         languageName = "Amharic",
         filterGroup = BibleLanguageFilter.AMHARIC,
-        description = "Full 66-book New Amharic Standard Version via API.Bible (ID: $NASV_API_BIBLE_ID) • Chapters cached offline",
+        description = "Full 66-book New Amharic Standard Version (ID: $NASV_API_BIBLE_ID) • Cached once on Firebase + offline JSON",
         copyright = "Biblica / API.Bible",
         testamentCoverage = "OT_NT",
         bookCount = 66,

@@ -1499,6 +1499,8 @@ fun ReaderScreen(
             onRefresh = viewModel::refreshOnlineBibleCatalog,
             onAddTranslation = viewModel::enableRemoteTranslation,
             onRemoveTranslation = viewModel::removeRemoteTranslation,
+            onDownloadTranslation = viewModel::startOfflineBibleDownload,
+            onCancelDownload = viewModel::cancelOfflineBibleDownload,
             onDismiss = { showOnlineBiblesSheet = false },
         )
     }

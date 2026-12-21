@@ -269,4 +269,13 @@
     <string name="online_bibles_removed_toast">%1$s cache cleared</string>
     <string name="online_bibles_cached_note">Cached chapters stay readable offline</string>
     <string name="online_bibles_cached_chapters_count">%1$d chapters cached offline</string>
+    <string name="online_bibles_download">Download offline</string>
+    <string name="online_bibles_resume_download">Resume</string>
+    <string name="online_bibles_cancel_download">Stop</string>
+    <string name="online_bibles_downloaded_all">Ready offline</string>
+    <string name="online_bibles_download_progress">%1$d / %2$d chapters (%3$d%%)</string>
+    <string name="online_bibles_download_progress_book">%1$s • %2$d / %3$d (%4$d%%)</string>
+    <string name="online_bibles_download_complete_toast">%1$s downloaded for offline reading</string>
+    <string name="online_bibles_download_rate_limited">Paused by API.Bible rate limit — saved chapters are kept. Tap Resume shortly.</string>
+    <string name="online_bibles_download_cache_stats">%1$d from cache • %2$d live fetches</string>
 </resources>

@@ -32,6 +32,7 @@ import com.example.data.bible.CrossTranslationVerse
 import com.example.data.bible.SearchResult
 import com.example.data.bible.TranslationInfo
 import com.example.data.bible.remote.ApiBibleService
+import com.example.data.bible.remote.BibleDownloadState
 import com.example.data.bible.remote.BollsBibleService
 import com.example.data.bible.remote.EthiopianLanguageMatcher
 import com.example.data.bible.remote.GetBibleService
@@ -183,6 +184,7 @@ class TikBibleViewModel(application: Application) : AndroidViewModel(application
     private var readingTimerJob: Job? = null
     private var chapterLoadJob: Job? = null
     private var verseStudyJob: Job? = null
+    private val downloadJobs = mutableMapOf<String, Job>()
     private var verseStudyMessageCounter = 0L
     private var isAppendingNextChapter = false
     @Volatile
@@ -308,6 +310,16 @@ class TikBibleViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             // Trigger database stamp check so any stale removed .db files (kjv/web/bsb/amh1962_nt) are cleaned up
             bibleDb.getTranslations()
+            // Clear stale cached NASV chapters if they were fetched from the previous English Bible ID
+            val savedNasvEndpoint = remoteCache.loadResolvedEndpoint(TranslationInfo.ID_AMH_NASV)?.second
+            if (savedNasvEndpoint != null && savedNasvEndpoint != TwoBibleCatalog.NASV_API_BIBLE_ID) {
+                remoteCache.deleteTranslationCache(TranslationInfo.ID_AMH_NASV)
+                remoteCache.saveResolvedEndpoint(
+                    TranslationInfo.ID_AMH_NASV,
+                    TranslationInfo.SOURCE_API_BIBLE,
+                    TwoBibleCatalog.NASV_API_BIBLE_ID,
+                )
+            }
             val monthlyUsed = remoteCache.loadApiBibleMonthlyUsed()
             val cachedCounts = mapOf(
                 TranslationInfo.ID_AMH_1954 to remoteCache.getCachedChapterCount(TranslationInfo.ID_AMH_1954),
@@ -383,30 +395,33 @@ class TikBibleViewModel(application: Application) : AndroidViewModel(application
             var apiStatus: String? = null
             var openStatus: String? = null
 
-            // Verify pinned NASV Bible ID on API.Bible and cache its book list
+            // Verify pinned Amharic NASV Bible ID on Firebase proxy (cached globally after first call)
             if (apiConfigured) {
                 if (monthlyUsed < RemoteBibleCatalogState.API_BIBLE_MONTHLY_LIMIT) {
                     val pinnedNasvId = TwoBibleCatalog.NASV_API_BIBLE_ID
-                    val result = apiBibleService.fetchBooks(pinnedNasvId)
-                    monthlyUsed = remoteCache.recordApiBibleRequest()
+                    val result = apiBibleService.fetchBooksWithCacheMeta(pinnedNasvId)
                     result
-                        .onSuccess { books ->
+                        .onSuccess { fetched ->
+                            if (!fetched.cacheHit) {
+                                monthlyUsed = remoteCache.recordApiBibleRequest()
+                            }
                             remoteCache.saveResolvedEndpoint(
                                 TranslationInfo.ID_AMH_NASV,
                                 TranslationInfo.SOURCE_API_BIBLE,
                                 pinnedNasvId,
                             )
-                            if (books.isNotEmpty()) {
-                                remoteCache.saveBooks(TranslationInfo.ID_AMH_NASV, books)
+                            if (fetched.books.isNotEmpty()) {
+                                remoteCache.saveBooks(TranslationInfo.ID_AMH_NASV, fetched.books)
                                 if (uiState.value.settings.selectedTranslationId == TranslationInfo.ID_AMH_NASV) {
-                                    currentBooksFlow.value = mergeWithCanonicalBooks(books)
+                                    currentBooksFlow.value = mergeWithCanonicalBooks(fetched.books)
                                 }
                             }
-                            apiStatus = "NASV ready ($pinnedNasvId • ${books.size} books)"
+                            val cacheTag = if (fetched.cacheHit) "cached" else "live"
+                            apiStatus = "NASV ready ($pinnedNasvId • ${fetched.books.size} books • $cacheTag)"
                         }
                         .onFailure { err ->
-                            Log.w("TikBibleOnline", "API.Bible NASV ($pinnedNasvId) error: ${err.message}")
-                            apiStatus = err.message ?: "API.Bible error"
+                            Log.w("TikBibleOnline", "Firebase NASV ($pinnedNasvId) error: ${err.message}")
+                            apiStatus = err.message ?: "Firebase NASV proxy error"
                         }
                 } else {
                     apiStatus = appContext.getString(
@@ -463,17 +478,310 @@ class TikBibleViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun removeRemoteTranslation(translationId: String) {
-        // Clear offline cache for this translation without removing it from the 2 pinned Bibles
+        // Cancel any active download and clear offline cache without removing the pinned Bible
+        cancelOfflineBibleDownload(translationId)
         viewModelScope.launch {
             remoteCache.deleteTranslationCache(translationId)
             translationsFlow.update { list ->
                 list.map { if (it.id == translationId) it.copy(isCachedOffline = false) else it }
             }
             remoteCatalogFlow.update { state ->
-                state.copy(cachedChapterCounts = state.cachedChapterCounts + (translationId to 0))
+                state.copy(
+                    cachedChapterCounts = state.cachedChapterCounts + (translationId to 0),
+                    downloads = state.downloads - translationId,
+                )
             }
             val label = translationsFlow.value.firstOrNull { it.id == translationId }?.shortName ?: translationId
             statusMessageFlow.value = appContext.getString(R.string.online_bibles_removed_toast, label)
+        }
+    }
+
+    fun startOfflineBibleDownload(translationId: String) {
+        if (translationId !in TranslationInfo.ALLOWED_AMHARIC_IDS) return
+        if (downloadJobs[translationId]?.isActive == true) return
+        if (!isNetworkAvailable(appContext)) {
+            updateDownloadState(translationId) {
+                it.copy(
+                    isDownloading = false,
+                    errorMessage = appContext.getString(R.string.online_bibles_offline_hint),
+                )
+            }
+            return
+        }
+        if (translationId == TranslationInfo.ID_AMH_NASV && !apiBibleService.isConfigured()) {
+            updateDownloadState(translationId) {
+                it.copy(
+                    isDownloading = false,
+                    errorMessage = appContext.getString(R.string.online_bibles_api_missing_key),
+                )
+            }
+            return
+        }
+
+        val job = viewModelScope.launch {
+            val uiLang = uiState.value.settings.uiLanguage
+            val books = CanonicalBibleCatalog.books
+            val totalChapters = books.sumOf { it.chapterCount }
+            val cachedKeys = remoteCache.getCachedChapterKeys(translationId).toMutableSet()
+            var completed = cachedKeys.size.coerceAtMost(totalChapters)
+            var totalUpstream = 0
+            var totalCacheHits = 0
+            var usePerChapterFallback = false
+
+            updateDownloadState(translationId) {
+                BibleDownloadState(
+                    translationId = translationId,
+                    isDownloading = true,
+                    completedChapters = completed,
+                    totalChapters = totalChapters,
+                    currentBookName = "",
+                    upstreamRequests = 0,
+                    cacheHits = 0,
+                    errorMessage = null,
+                    isComplete = completed >= totalChapters,
+                )
+            }
+
+            if (completed >= totalChapters) {
+                markTranslationCached(translationId)
+                return@launch
+            }
+
+            if (translationId == TranslationInfo.ID_AMH_NASV) {
+                remoteCache.saveBooks(TranslationInfo.ID_AMH_NASV, books)
+                var monthlyUsed = remoteCache.loadApiBibleMonthlyUsed()
+                for (book in books) {
+                    if (!isActive) break
+                    val missingChapters = (1..book.chapterCount).filter { ch ->
+                        "${book.usfmCode}_$ch" !in cachedKeys
+                    }
+                    if (missingChapters.isEmpty()) continue
+
+                    val bookLabel = book.localizedName(uiLang)
+                    updateDownloadState(translationId) {
+                        it.copy(currentBookName = bookLabel, completedChapters = completed, totalChapters = totalChapters)
+                    }
+
+                    if (!usePerChapterFallback) {
+                        var pending = missingChapters
+                        var attempts = 0
+                        val maxAttempts = (missingChapters.size / 6) + 4
+                        while (pending.isNotEmpty() && isActive && attempts < maxAttempts) {
+                            attempts++
+                            val res = apiBibleService.fetchBookChapters(book.usfmCode, pending)
+                            val batch = res.getOrElse { err ->
+                                if (err is ApiBibleService.FunctionNotDeployedException) {
+                                    usePerChapterFallback = true
+                                    break
+                                }
+                                updateDownloadState(translationId) {
+                                    it.copy(
+                                        isDownloading = false,
+                                        completedChapters = completed,
+                                        currentBookName = bookLabel,
+                                        upstreamRequests = totalUpstream,
+                                        cacheHits = totalCacheHits,
+                                        errorMessage = err.message ?: "Download paused. Tap Resume to continue.",
+                                    )
+                                }
+                                return@launch
+                            }
+
+                            if (batch.upstreamFetches > 0) {
+                                totalUpstream += batch.upstreamFetches
+                                monthlyUsed = remoteCache.recordApiBibleRequests(batch.upstreamFetches)
+                                remoteCatalogFlow.update { it.copy(apiBibleMonthlyUsed = monthlyUsed) }
+                            }
+                            totalCacheHits += batch.cacheHits
+
+                            for (chapterPayload in batch.chapters) {
+                                val key = "${book.usfmCode}_${chapterPayload.chapter}"
+                                if (chapterPayload.verses.isNotEmpty()) {
+                                    remoteCache.saveChapter(
+                                        TranslationInfo.ID_AMH_NASV,
+                                        book.usfmCode,
+                                        chapterPayload.chapter,
+                                        chapterPayload.verses,
+                                    )
+                                    if (cachedKeys.add(key)) {
+                                        completed = cachedKeys.size.coerceAtMost(totalChapters)
+                                    }
+                                }
+                            }
+                            markTranslationCached(TranslationInfo.ID_AMH_NASV)
+                            updateDownloadState(translationId) {
+                                it.copy(
+                                    isDownloading = true,
+                                    completedChapters = completed,
+                                    totalChapters = totalChapters,
+                                    currentBookName = bookLabel,
+                                    upstreamRequests = totalUpstream,
+                                    cacheHits = totalCacheHits,
+                                )
+                            }
+
+                            if (batch.rateLimited) {
+                                updateDownloadState(translationId) {
+                                    it.copy(
+                                        isDownloading = false,
+                                        completedChapters = completed,
+                                        currentBookName = bookLabel,
+                                        upstreamRequests = totalUpstream,
+                                        cacheHits = totalCacheHits,
+                                        errorMessage = appContext.getString(R.string.online_bibles_download_rate_limited),
+                                    )
+                                }
+                                return@launch
+                            }
+
+                            if (batch.chapters.isEmpty() && batch.missingChapters == pending) {
+                                break
+                            }
+                            pending = batch.missingChapters.filter { ch -> "${book.usfmCode}_$ch" !in cachedKeys }
+                        }
+                    }
+
+                    if (usePerChapterFallback) {
+                        val stillMissing = (1..book.chapterCount).filter { ch ->
+                            "${book.usfmCode}_$ch" !in cachedKeys
+                        }
+                        for (ch in stillMissing) {
+                            if (!isActive) break
+                            val res = apiBibleService.fetchChapterVersesWithCacheMeta(
+                                TwoBibleCatalog.NASV_API_BIBLE_ID,
+                                book.usfmCode,
+                                ch,
+                            )
+                            val fetched = res.getOrElse { err ->
+                                updateDownloadState(translationId) {
+                                    it.copy(
+                                        isDownloading = false,
+                                        completedChapters = completed,
+                                        currentBookName = bookLabel,
+                                        upstreamRequests = totalUpstream,
+                                        cacheHits = totalCacheHits,
+                                        errorMessage = err.message ?: "Download paused. Tap Resume to continue.",
+                                    )
+                                }
+                                return@launch
+                            }
+                            if (!fetched.cacheHit) {
+                                totalUpstream++
+                                monthlyUsed = remoteCache.recordApiBibleRequest()
+                                remoteCatalogFlow.update { it.copy(apiBibleMonthlyUsed = monthlyUsed) }
+                            } else {
+                                totalCacheHits++
+                            }
+                            if (fetched.verses.isNotEmpty()) {
+                                remoteCache.saveChapter(TranslationInfo.ID_AMH_NASV, book.usfmCode, ch, fetched.verses)
+                                if (cachedKeys.add("${book.usfmCode}_$ch")) {
+                                    completed = cachedKeys.size.coerceAtMost(totalChapters)
+                                }
+                            }
+                            markTranslationCached(TranslationInfo.ID_AMH_NASV)
+                            updateDownloadState(translationId) {
+                                it.copy(
+                                    isDownloading = true,
+                                    completedChapters = completed,
+                                    totalChapters = totalChapters,
+                                    currentBookName = bookLabel,
+                                    upstreamRequests = totalUpstream,
+                                    cacheHits = totalCacheHits,
+                                )
+                            }
+                        }
+                    }
+                }
+            } else {
+                // 1954 Amharic Bible via free open sources
+                for (book in books) {
+                    if (!isActive) break
+                    val missingChapters = (1..book.chapterCount).filter { ch ->
+                        "${book.usfmCode}_$ch" !in cachedKeys
+                    }
+                    if (missingChapters.isEmpty()) continue
+                    val bookLabel = book.localizedName(uiLang)
+                    updateDownloadState(translationId) {
+                        it.copy(currentBookName = bookLabel, completedChapters = completed, totalChapters = totalChapters)
+                    }
+                    for (ch in missingChapters) {
+                        if (!isActive) break
+                        val (verses, err) = load1954AmharicChapter(book.usfmCode, ch)
+                        if (verses.isNotEmpty()) {
+                            if (cachedKeys.add("${book.usfmCode}_$ch")) {
+                                completed = cachedKeys.size.coerceAtMost(totalChapters)
+                            }
+                            updateDownloadState(translationId) {
+                                it.copy(
+                                    isDownloading = true,
+                                    completedChapters = completed,
+                                    totalChapters = totalChapters,
+                                    currentBookName = bookLabel,
+                                )
+                            }
+                        } else if (err != null) {
+                            updateDownloadState(translationId) {
+                                it.copy(
+                                    isDownloading = false,
+                                    completedChapters = completed,
+                                    currentBookName = bookLabel,
+                                    errorMessage = err,
+                                )
+                            }
+                            return@launch
+                        }
+                    }
+                }
+            }
+
+            if (isActive) {
+                markTranslationCached(translationId)
+                updateDownloadState(translationId) {
+                    it.copy(
+                        isDownloading = false,
+                        completedChapters = completed,
+                        totalChapters = totalChapters,
+                        currentBookName = "",
+                        upstreamRequests = totalUpstream,
+                        cacheHits = totalCacheHits,
+                        errorMessage = null,
+                        isComplete = completed >= totalChapters,
+                    )
+                }
+                val label = translationsFlow.value.firstOrNull { it.id == translationId }?.shortName ?: translationId
+                statusMessageFlow.value = appContext.getString(R.string.online_bibles_download_complete_toast, label)
+            }
+        }
+        downloadJobs[translationId] = job
+        job.invokeOnCompletion { cause ->
+            if (cause is CancellationException) {
+                updateDownloadState(translationId) {
+                    it.copy(isDownloading = false)
+                }
+            }
+            if (downloadJobs[translationId] === job) {
+                downloadJobs.remove(translationId)
+            }
+        }
+    }
+
+    fun cancelOfflineBibleDownload(translationId: String) {
+        downloadJobs.remove(translationId)?.cancel()
+        updateDownloadState(translationId) {
+            it.copy(isDownloading = false)
+        }
+    }
+
+    private fun updateDownloadState(
+        translationId: String,
+        transform: (BibleDownloadState) -> BibleDownloadState,
+    ) {
+        remoteCatalogFlow.update { state ->
+            val current = state.downloads[translationId] ?: BibleDownloadState(
+                translationId = translationId,
+                completedChapters = state.cachedChapterCounts[translationId] ?: 0,
+            )
+            state.copy(downloads = state.downloads + (translationId to transform(current)))
         }
     }
 
@@ -877,15 +1185,17 @@ class TikBibleViewModel(application: Application) : AndroidViewModel(application
             )
         }
 
-        val res = apiBibleService.fetchChapterVerses(remoteId, bookCode, chapter)
-        used = remoteCache.recordApiBibleRequest()
-        remoteCatalogFlow.update { it.copy(apiBibleMonthlyUsed = used) }
+        val res = apiBibleService.fetchChapterVersesWithCacheMeta(remoteId, bookCode, chapter)
         return res.fold(
-            onSuccess = { verses ->
-                if (verses.isNotEmpty()) {
-                    remoteCache.saveChapter(TranslationInfo.ID_AMH_NASV, bookCode, chapter, verses)
+            onSuccess = { fetched ->
+                if (!fetched.cacheHit) {
+                    used = remoteCache.recordApiBibleRequest()
+                    remoteCatalogFlow.update { it.copy(apiBibleMonthlyUsed = used) }
+                }
+                if (fetched.verses.isNotEmpty()) {
+                    remoteCache.saveChapter(TranslationInfo.ID_AMH_NASV, bookCode, chapter, fetched.verses)
                     markTranslationCached(TranslationInfo.ID_AMH_NASV)
-                    verses to null
+                    fetched.verses to null
                 } else {
                     emptyList<BibleVerse>() to "No verses returned for NASV $bookCode $chapter."
                 }

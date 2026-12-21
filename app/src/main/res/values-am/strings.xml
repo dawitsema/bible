@@ -269,4 +269,13 @@
     <string name="online_bibles_removed_toast">የ%1$s መሸጎጫ ጸድቷል</string>
     <string name="online_bibles_cached_note">የተከፈቱ ምዕራፎች ከመስመር ውጭ ይቀራሉ</string>
     <string name="online_bibles_cached_chapters_count">%1$d ምዕራፎች ከመስመር ውጭ ተቀምጠዋል</string>
+    <string name="online_bibles_download">ለመስመር ውጭ አውርድ</string>
+    <string name="online_bibles_resume_download">ቀጥል</string>
+    <string name="online_bibles_cancel_download">አቁም</string>
+    <string name="online_bibles_downloaded_all">ከመስመር ውጭ ዝግጁ ነው</string>
+    <string name="online_bibles_download_progress">%1$d / %2$d ምዕራፎች (%3$d%%)</string>
+    <string name="online_bibles_download_progress_book">%1$s • %2$d / %3$d (%4$d%%)</string>
+    <string name="online_bibles_download_complete_toast">%1$s ከመስመር ውጭ ለማንበብ ወርዷል</string>
+    <string name="online_bibles_download_rate_limited">በAPI.Bible ገደብ ምክንያት ቆሟል — የወረዱ ምዕራፎች ተቀምጠዋል። ትንሽ ቆይተው ቀጥልን ይንኩ።</string>
+    <string name="online_bibles_download_cache_stats">%1$d ከመሸጎጫ • %2$d ቀጥታ ጥያቄ</string>
 </resources>

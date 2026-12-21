@@ -194,6 +194,7 @@ class RemoteBibleParserTest {
                             "bookCode" to "GEN",
                             "chapter" to 1,
                             "contentType" to "html",
+                            "cacheHit" to true,
                             "content" to """<p class="p"><span class="v">1</span>በመጀመሪያ እግዚአብሔር ሰማይንና ምድርን ፈጠረ።</p>""",
                         )
                         else -> null
@@ -213,9 +214,10 @@ class RemoteBibleParserTest {
         assertEquals("GEN", books[0].usfmCode)
         assertEquals(50, books[0].chapterCount)
 
-        val verses = liveService.fetchChapterVerses(bookCode = "gen", chapter = 1).getOrThrow()
-        assertEquals(1, verses.size)
-        assertEquals("በመጀመሪያ እግዚአብሔር ሰማይንና ምድርን ፈጠረ።", verses[0].text)
+        val chapterRes = liveService.fetchChapterVersesWithCacheMeta(bookCode = "gen", chapter = 1).getOrThrow()
+        assertTrue(chapterRes.cacheHit)
+        assertEquals(1, chapterRes.verses.size)
+        assertEquals("በመጀመሪያ እግዚአብሔር ሰማይንና ምድርን ፈጠረ።", chapterRes.verses[0].text)
         assertEquals(ApiBibleService.FN_GET_NASV_BOOKS, recordedCalls[0].first)
         assertEquals(ApiBibleService.FN_GET_NASV_CHAPTER, recordedCalls[1].first)
         assertEquals("GEN", recordedCalls[1].second["bookCode"])
@@ -350,8 +352,8 @@ class RemoteBibleParserTest {
             listOf(TranslationInfo.ID_AMH_1954, TranslationInfo.ID_AMH_NASV),
             TwoBibleCatalog.ALL_ITEMS.map { it.id },
         )
-        assertEquals("a81b73293d3080c9-01", TwoBibleCatalog.NASV_API_BIBLE_ID)
-        assertEquals("a81b73293d3080c9-01", TwoBibleCatalog.AMH_NASV_ITEM.remoteId)
+        assertEquals("1e917eb2e5eb39ef-01", TwoBibleCatalog.NASV_API_BIBLE_ID)
+        assertEquals("1e917eb2e5eb39ef-01", TwoBibleCatalog.AMH_NASV_ITEM.remoteId)
 
         val apiSample = ApiBibleService.parseApiBibleCatalog(
             """
@@ -379,5 +381,49 @@ class RemoteBibleParserTest {
         assertEquals(2, parsed.size)
         assertEquals("በመጀመሪያ እግዚአብሔር ሰማይንና ምድርን ፈጠረ።", parsed[0].text)
         assertEquals(2, parsed[1].verse)
+    }
+
+    @Test
+    fun `nasv book batch downloader parses cached and live chapters with missing list`() = runTest {
+        val fakeGateway = object : NasvFunctionsGateway {
+            override fun isAvailable(): Boolean = true
+            override suspend fun call(functionName: String, payload: Map<String, Any>): Any {
+                assertEquals(ApiBibleService.FN_GET_NASV_BOOK, functionName)
+                assertEquals("JHN", payload["bookCode"])
+                return mapOf(
+                    "bibleId" to TwoBibleCatalog.NASV_API_BIBLE_ID,
+                    "bookCode" to "JHN",
+                    "chapters" to listOf(
+                        mapOf(
+                            "chapter" to 1,
+                            "contentType" to "html",
+                            "content" to """<p class="p"><span class="v">1</span>በመጀመሪያ ቃል ነበረ።</p>""",
+                            "cacheHit" to true,
+                        ),
+                        mapOf(
+                            "chapter" to 2,
+                            "contentType" to "text",
+                            "content" to "[1] በሦስተኛውም ቀን በገሊላ ቃና ሰርግ ነበረ።",
+                            "cacheHit" to false,
+                        ),
+                    ),
+                    "missingChapters" to listOf(3, 4),
+                    "cacheHits" to 1,
+                    "upstreamFetches" to 1,
+                    "rateLimited" to false,
+                )
+            }
+        }
+
+        val service = ApiBibleService(gateway = fakeGateway)
+        val result = service.fetchBookChapters("JHN", listOf(1, 2, 3, 4)).getOrThrow()
+        assertEquals("JHN", result.bookCode)
+        assertEquals(2, result.chapters.size)
+        assertTrue(result.chapters[0].cacheHit)
+        assertFalse(result.chapters[1].cacheHit)
+        assertEquals(listOf(3, 4), result.missingChapters)
+        assertEquals(1, result.cacheHits)
+        assertEquals(1, result.upstreamFetches)
+        assertFalse(result.rateLimited)
     }
 }

@@ -51,7 +51,7 @@
 
 ## Deploying the Firebase NASV Proxy (Production)
 
-`API_BIBLE_KEY` is intentionally **not** bundled into the Android APK. All NASV (`a81b73293d3080c9-01`) requests are routed through Firebase Cloud Functions v2 (`functions/`) protected by **Firebase App Check** and **Google Cloud Secret Manager**.
+`API_BIBLE_KEY` is intentionally **not** bundled into the Android APK. All Amharic NASV (`1e917eb2e5eb39ef-01`) requests are routed through Firebase Cloud Functions v2 (`functions/`) protected by **Firebase App Check** and **Google Cloud Secret Manager**, and cached once in memory + server-only Firestore (`nasv_cache`) plus each device's local JSON cache so API.Bible is called at most once per chapter globally.
 
 1. Enable the **Blaze** plan on your Firebase project (`gen-lang-client-0244018715`) and register **App Check** (reCAPTCHA / Play Integrity for release; debug token for preview).
 2. Store your real API.Bible key in Secret Manager:
