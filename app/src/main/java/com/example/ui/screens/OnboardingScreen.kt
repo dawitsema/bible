@@ -270,7 +270,7 @@ private fun LanguageStep(
         Spacer(modifier = Modifier.height(20.dp))
         SelectableOptionCard(
             title = "አማርኛ (Amharic)",
-            subtitle = "1954 የአማርኛ መጽሐፍ ቅዱስ እና NASV",
+            subtitle = "1954 የአማርኛ መጽሐፍ ቅዱስ",
             selected = selectedLang == "am",
             onClick = { onSelect("am") },
             modifier = Modifier.testTag("lang_am_card"),

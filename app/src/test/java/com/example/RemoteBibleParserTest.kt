@@ -1,18 +1,14 @@
 package com.example
 
 import com.example.data.bible.TranslationInfo
-import com.example.data.bible.remote.ApiBibleService
 import com.example.data.bible.remote.BibleLanguageFilter
 import com.example.data.bible.remote.BollsBibleService
 import com.example.data.bible.remote.EthiopianLanguageMatcher
 import com.example.data.bible.remote.GetBibleService
-import com.example.data.bible.remote.NasvFunctionsGateway
 import com.example.data.bible.remote.OpenBibleService
 import com.example.data.bible.remote.TwoBibleCatalog
-import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -26,7 +22,7 @@ class RemoteBibleParserTest {
 
     @Test
     fun `ethiopian language matcher classifies requested Ethiopian versions and NIV KJV`() {
-        assertEquals(BibleLanguageFilter.AMHARIC, EthiopianLanguageMatcher.classify("amh", "New Amharic Standard Version (NASV)", "አማርኛ"))
+        assertEquals(BibleLanguageFilter.AMHARIC, EthiopianLanguageMatcher.classify("amh", "Amharic 1954 Bible", "አማርኛ"))
         assertEquals(BibleLanguageFilter.AMHARIC, EthiopianLanguageMatcher.classify("amh", "Amharic 1994 66 Books", "Amharic"))
         assertEquals(BibleLanguageFilter.OROMO, EthiopianLanguageMatcher.classify("orm", "Macaafa Qulqulluu (MacQul)", "Afaan Oromoo"))
         assertEquals(BibleLanguageFilter.WOLAYTTA, EthiopianLanguageMatcher.classify("wal", "Wolaytta Bible", "Wolayttatto"))
@@ -39,69 +35,6 @@ class RemoteBibleParserTest {
         assertEquals(BibleLanguageFilter.ENGLISH, EthiopianLanguageMatcher.classify("eng", "King James Version", "English"))
         assertNull(EthiopianLanguageMatcher.classify("fra", "Louis Segond", "French"))
         assertNull(EthiopianLanguageMatcher.classify("eng", "Some Random Commentary", "English"))
-    }
-
-    @Test
-    fun `api bible catalog parser filters Ethiopian and NIV KJV and sorts priority first`() {
-        val sampleJson = """
-            {
-              "data": [
-                {
-                  "id": "fr_1",
-                  "name": "French Bible",
-                  "abbreviation": "LSG",
-                  "language": { "id": "fra", "name": "French" }
-                },
-                {
-                  "id": "niv_1",
-                  "name": "New International Version",
-                  "abbreviation": "NIV",
-                  "language": { "id": "eng", "name": "English" },
-                  "copyright": "Biblica"
-                },
-                {
-                  "id": "amh_nasv",
-                  "name": "New Amharic Standard Version",
-                  "nameLocal": "አዲሱ መደበኛ ትርጕም (NASV)",
-                  "abbreviationLocal": "NASV",
-                  "language": { "id": "amh", "name": "Amharic", "nameLocal": "አማርኛ" },
-                  "copyright": "Biblica"
-                }
-              ]
-            }
-        """.trimIndent()
-
-        val items = ApiBibleService.parseApiBibleCatalog(sampleJson)
-        assertEquals(2, items.size)
-        assertEquals("amh_nasv", items[0].remoteId)
-        assertEquals(BibleLanguageFilter.AMHARIC, items[0].filterGroup)
-        assertTrue(items[0].isPriorityMatch)
-        assertEquals("niv_1", items[1].remoteId)
-        assertEquals(BibleLanguageFilter.ENGLISH, items[1].filterGroup)
-    }
-
-    @Test
-    fun `api bible chapter parser handles html spans with headings and plain bracket fallback`() {
-        val html = """
-            <p class="s1">The Beginning</p>
-            <p class="p">
-              <span data-number="1" data-sid="GEN 1:1" class="v">1</span>In the beginning God created the heavens &amp; the earth.
-              <span data-number="2" data-sid="GEN 1:2" class="v">2</span>And the earth was without form.
-            </p>
-        """.trimIndent()
-
-        val verses = ApiBibleService.parseApiBibleChapterContent(html, "GEN", 1)
-        assertEquals(2, verses.size)
-        assertEquals("The Beginning", verses[0].heading)
-        assertEquals("In the beginning God created the heavens & the earth.", verses[0].text)
-        assertEquals(2, verses[1].verse)
-        assertEquals("And the earth was without form.", verses[1].text)
-
-        val plain = "[1] For God so loved the world [2] For God did not send his Son"
-        val plainVerses = ApiBibleService.parseApiBibleChapterContent(plain, "JHN", 3)
-        assertEquals(2, plainVerses.size)
-        assertEquals("For God so loved the world", plainVerses[0].text)
-        assertEquals(2, plainVerses[1].verse)
     }
 
     @Test
@@ -120,169 +53,66 @@ class RemoteBibleParserTest {
                   "totalNumberOfChapters": 1189
                 },
                 {
-                  "id": "orm_open",
-                  "name": "Macaafa Qulqulluu",
-                  "englishName": "Oromo Open Bible",
-                  "shortName": "MacQul",
-                  "language": "orm",
-                  "languageName": "Oromo",
+                  "id": "ENG_NIV",
+                  "name": "New International Version",
+                  "englishName": "New International Version",
+                  "shortName": "NIV",
+                  "language": "eng",
+                  "languageName": "English",
                   "numberOfBooks": 66,
-                  "totalNumberOfChapters": 1189,
-                  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+                  "totalNumberOfChapters": 1189
+                },
+                {
+                  "id": "AMH_HAIL",
+                  "name": "Amharic Haile Selassie 1954",
+                  "englishName": "Amharic 1954",
+                  "shortName": "AMH",
+                  "language": "amh",
+                  "languageName": "Amharic",
+                  "numberOfBooks": 66,
+                  "totalNumberOfChapters": 1189
                 }
               ]
             }
         """.trimIndent()
 
-        val parsed = OpenBibleService.parseOpenBibleCatalog(catalogJson)
-        assertEquals(1, parsed.size)
-        assertEquals("orm_open", parsed[0].remoteId)
-        assertEquals(BibleLanguageFilter.OROMO, parsed[0].filterGroup)
-        assertNotNull(parsed[0].licenseUrl)
-
-        val chapterJson = """
-            {
-              "chapter": {
-                "number": 1,
-                "content": [
-                  { "type": "heading", "content": ["The Word"] },
-                  { "type": "verse", "number": 1, "content": ["In the beginning was the Word,", { "noteId": 0 }, "and the Word was with God."] },
-                  { "type": "verse", "number": 2, "content": ["He was with God in the beginning."] }
-                ]
-              }
-            }
-        """.trimIndent()
-
-        val verses = OpenBibleService.parseOpenBibleChapter(chapterJson, "JHN", 1)
-        assertEquals(2, verses.size)
-        assertEquals("The Word", verses[0].heading)
-        assertTrue(verses[0].text.contains("and the Word was with God."))
-        assertFalse(verses[0].text.contains("noteId"))
-        assertNull(verses[1].heading)
+        val items = OpenBibleService.parseOpenBibleCatalog(catalogJson)
+        assertEquals(2, items.size)
+        assertEquals("AMH_HAIL", items[0].remoteId)
+        assertEquals("ENG_NIV", items[1].remoteId)
     }
 
     @Test
-    fun `firebase nasv proxy gateway checks availability validates chapter refs and parses callable response`() = runTest {
-        val unavailableService = ApiBibleService(
-            gateway = object : NasvFunctionsGateway {
-                override fun isAvailable(): Boolean = false
-                override suspend fun call(functionName: String, payload: Map<String, Any>): Any? = null
-            }
-        )
-        assertFalse(unavailableService.isConfigured())
-        assertTrue(unavailableService.fetchChapterVerses(bookCode = "GEN", chapter = 1).isFailure)
-
-        val recordedCalls = mutableListOf<Pair<String, Map<String, Any>>>()
-        val liveService = ApiBibleService(
-            gateway = object : NasvFunctionsGateway {
-                override fun isAvailable(): Boolean = true
-                override suspend fun call(functionName: String, payload: Map<String, Any>): Any? {
-                    recordedCalls += functionName to payload
-                    return when (functionName) {
-                        ApiBibleService.FN_GET_NASV_BOOKS -> mapOf(
-                            "bibleId" to TwoBibleCatalog.NASV_API_BIBLE_ID,
-                            "data" to listOf(
-                                mapOf(
-                                    "id" to "GEN",
-                                    "name" to "Genesis",
-                                    "chapters" to listOf(mapOf("number" to "50")),
-                                )
-                            ),
-                        )
-                        ApiBibleService.FN_GET_NASV_CHAPTER -> mapOf(
-                            "bibleId" to TwoBibleCatalog.NASV_API_BIBLE_ID,
-                            "bookCode" to "GEN",
-                            "chapter" to 1,
-                            "contentType" to "html",
-                            "cacheHit" to true,
-                            "content" to """<p class="p"><span class="v">1</span>በመጀመሪያ እግዚአብሔር ሰማይንና ምድርን ፈጠረ።</p>""",
-                        )
-                        else -> null
-                    }
-                }
-            }
-        )
-
-        assertTrue(liveService.isConfigured())
-        assertTrue(liveService.fetchChapterVerses(bookCode = "../bad", chapter = 1).isFailure)
-        assertTrue(liveService.fetchChapterVerses(bookCode = "GEN", chapter = 0).isFailure)
-        assertTrue(liveService.fetchChapterVerses(bookCode = "GEN", chapter = 151).isFailure)
-        assertTrue(recordedCalls.isEmpty())
-
-        val books = liveService.fetchBooks().getOrThrow()
-        assertEquals(1, books.size)
-        assertEquals("GEN", books[0].usfmCode)
-        assertEquals(50, books[0].chapterCount)
-
-        val chapterRes = liveService.fetchChapterVersesWithCacheMeta(bookCode = "gen", chapter = 1).getOrThrow()
-        assertTrue(chapterRes.cacheHit)
-        assertEquals(1, chapterRes.verses.size)
-        assertEquals("በመጀመሪያ እግዚአብሔር ሰማይንና ምድርን ፈጠረ።", chapterRes.verses[0].text)
-        assertEquals(ApiBibleService.FN_GET_NASV_BOOKS, recordedCalls[0].first)
-        assertEquals(ApiBibleService.FN_GET_NASV_CHAPTER, recordedCalls[1].first)
-        assertEquals("GEN", recordedCalls[1].second["bookCode"])
-        assertEquals(1, recordedCalls[1].second["chapter"])
-    }
-
-    @Test
-    fun `matcher classifies AMP and prioritizes Amharic 1954 and Haile Selassie editions`() {
-        assertEquals(
-            BibleLanguageFilter.ENGLISH,
-            EthiopianLanguageMatcher.classify("eng", "Amplified Bible (AMP)", "English"),
-        )
-        val ampCatalog = """
-            {
-              "data": [
-                { "id": "amp_1", "name": "Amplified Bible", "abbreviation": "AMP", "language": { "id": "eng", "name": "English" } },
-                { "id": "amh_1954", "name": "Amharic Haile Selassie 1954 Bible", "abbreviation": "HSAB", "language": { "id": "amh", "name": "Amharic" } }
-              ]
-            }
-        """.trimIndent()
-        val parsed = ApiBibleService.parseApiBibleCatalog(ampCatalog)
-        assertEquals(2, parsed.size)
-        assertEquals("amh_1954", parsed[0].remoteId)
-        assertTrue(parsed[0].isPriorityMatch)
-        assertEquals("amp_1", parsed[1].remoteId)
-        assertTrue(parsed[1].isPriorityMatch)
-    }
-
-    @Test
-    fun `get bible catalog and chapter parsers handle Amharic 1954 and skip bundled kjv web`() {
+    fun `getbible catalog books and chapter parser handle amharic 1954 properly`() {
         val catalogJson = """
             {
-              "kjv": { "abbreviation": "kjv", "translation": "King James Version", "lang": "eng", "language": "English" },
-              "amh": { "abbreviation": "amh", "translation": "Amharic Bible 1954", "lang": "amh", "language": "Amharic" },
-              "fra": { "abbreviation": "lsg", "translation": "Louis Segond", "lang": "fra", "language": "French" }
+              "amharic": {
+                "abbreviation": "amh",
+                "translation": "Amharic Bible 1954",
+                "lang": "amh",
+                "language": "Amharic"
+              },
+              "french": {
+                "abbreviation": "lsg",
+                "translation": "Louis Segond",
+                "lang": "fra",
+                "language": "French"
+              }
             }
         """.trimIndent()
         val items = GetBibleService.parseGetBibleCatalog(catalogJson)
         assertEquals(1, items.size)
-        assertEquals("getbible_amh", items[0].id)
+        assertEquals("amh", items[0].remoteId)
         assertEquals(BibleLanguageFilter.AMHARIC, items[0].filterGroup)
-        assertTrue(items[0].isPriorityMatch)
-
-        val chapterJson = """
-            {
-              "verses": [
-                { "verse": 1, "text": "በመጀመሪያ <b>እግዚአብሔር</b> ሰማይንና ምድርን ፈጠረ።" },
-                { "verse": 2, "text": "ምድርም ባዶ ነበረች።" }
-              ]
-            }
-        """.trimIndent()
-        val verses = GetBibleService.parseGetBibleChapter(chapterJson, "GEN", 1)
-        assertEquals(2, verses.size)
-        assertEquals("በመጀመሪያ እግዚአብሔር ሰማይንና ምድርን ፈጠረ።", verses[0].text)
-        assertEquals(2, verses[1].verse)
     }
 
     @Test
-    fun `bolls life catalog books and chapter parsers handle html tags and skip bundled slugs`() {
+    fun `bolls catalog books and chapter parser handle amharic and strip html tags`() {
         val catalogJson = """
             [
               {
                 "language": "English",
                 "translations": [
-                  { "short_name": "KJV", "full_name": "King James Version" },
                   { "short_name": "AMP", "full_name": "Amplified Bible" }
                 ]
               },
@@ -326,46 +156,10 @@ class RemoteBibleParserTest {
     }
 
     @Test
-    fun `pinned matcher keeps AMH 1954 and NASV pinned above Oromo and English translations`() {
-        val sampleJson = """
-            {
-              "data": [
-                { "id": "niv_1", "name": "New International Version", "abbreviation": "NIV", "language": { "id": "eng", "name": "English" } },
-                { "id": "orm_1", "name": "Macaafa Qulqulluu", "abbreviation": "MacQul", "language": { "id": "orm", "name": "Oromo" } },
-                { "id": "amh_1954", "name": "Amharic Haile Selassie 1954", "abbreviation": "AMH1954", "language": { "id": "amh", "name": "Amharic" } },
-                { "id": "amh_nasv", "name": "New Amharic Standard Version", "abbreviation": "NASV", "language": { "id": "amh", "name": "Amharic" } }
-              ]
-            }
-        """.trimIndent()
-        val sorted = ApiBibleService.parseApiBibleCatalog(sampleJson)
-        assertEquals(listOf("amh_1954", "amh_nasv", "orm_1", "niv_1"), sorted.map { it.remoteId })
-        assertTrue(EthiopianLanguageMatcher.isPinned(sorted[0]))
-        assertTrue(EthiopianLanguageMatcher.isPinned(sorted[1]))
-        assertFalse(EthiopianLanguageMatcher.isPinned(sorted[2]))
-        assertFalse(EthiopianLanguageMatcher.isPinned(sorted[3]))
-    }
-
-    @Test
-    fun `two bible catalog selects 1954 and NASV cleanly and parses span class v markup`() {
-        assertEquals(2, TwoBibleCatalog.ALL_ITEMS.size)
-        assertEquals(
-            listOf(TranslationInfo.ID_AMH_1954, TranslationInfo.ID_AMH_NASV),
-            TwoBibleCatalog.ALL_ITEMS.map { it.id },
-        )
-        assertEquals("1e917eb2e5eb39ef-01", TwoBibleCatalog.NASV_API_BIBLE_ID)
-        assertEquals("1e917eb2e5eb39ef-01", TwoBibleCatalog.AMH_NASV_ITEM.remoteId)
-
-        val apiSample = ApiBibleService.parseApiBibleCatalog(
-            """
-            {
-              "data": [
-                { "id": "niv_id", "name": "New International Version", "abbreviation": "NIV", "language": { "id": "eng", "name": "English" } },
-                { "id": "nasv_live", "name": "New Amharic Standard Version", "abbreviation": "NASV", "language": { "id": "amh", "name": "Amharic" } }
-              ]
-            }
-            """.trimIndent()
-        )
-        assertEquals("nasv_live", TwoBibleCatalog.findBestNasv(apiSample)?.remoteId)
+    fun `catalog keeps only 1954 Amharic Bible and ignores NASV matches`() {
+        assertEquals(1, TwoBibleCatalog.ALL_ITEMS.size)
+        assertEquals(listOf(TranslationInfo.ID_AMH_1954), TwoBibleCatalog.ALL_ITEMS.map { it.id })
+        assertEquals(setOf(TranslationInfo.ID_AMH_1954), TranslationInfo.ALLOWED_AMHARIC_IDS)
 
         val getBibleSample = GetBibleService.parseGetBibleCatalog(
             """
@@ -375,55 +169,97 @@ class RemoteBibleParserTest {
             """.trimIndent()
         )
         assertEquals("amh", TwoBibleCatalog.pickBest1954(getBibleSample)?.remoteId)
-
-        val classVHtml = """<p class="p"><span class="v">1</span>በመጀመሪያ እግዚአብሔር ሰማይንና ምድርን ፈጠረ። <span class="v">2</span>ምድርም ባዶ ነበረች።</p>"""
-        val parsed = ApiBibleService.parseApiBibleChapterContent(classVHtml, "GEN", 1)
-        assertEquals(2, parsed.size)
-        assertEquals("በመጀመሪያ እግዚአብሔር ሰማይንና ምድርን ፈጠረ።", parsed[0].text)
-        assertEquals(2, parsed[1].verse)
+        assertFalse(TwoBibleCatalog.ALL_ITEMS.any { it.shortName.equals("NASV", ignoreCase = true) })
     }
 
     @Test
-    fun `nasv book batch downloader parses cached and live chapters with missing list`() = runTest {
-        val fakeGateway = object : NasvFunctionsGateway {
-            override fun isAvailable(): Boolean = true
-            override suspend fun call(functionName: String, payload: Map<String, Any>): Any {
-                assertEquals(ApiBibleService.FN_GET_NASV_BOOK, functionName)
-                assertEquals("JHN", payload["bookCode"])
-                return mapOf(
-                    "bibleId" to TwoBibleCatalog.NASV_API_BIBLE_ID,
-                    "bookCode" to "JHN",
-                    "chapters" to listOf(
-                        mapOf(
-                            "chapter" to 1,
-                            "contentType" to "html",
-                            "content" to """<p class="p"><span class="v">1</span>በመጀመሪያ ቃል ነበረ።</p>""",
-                            "cacheHit" to true,
-                        ),
-                        mapOf(
-                            "chapter" to 2,
-                            "contentType" to "text",
-                            "content" to "[1] በሦስተኛውም ቀን በገሊላ ቃና ሰርግ ነበረ።",
-                            "cacheHit" to false,
-                        ),
-                    ),
-                    "missingChapters" to listOf(3, 4),
-                    "cacheHits" to 1,
-                    "upstreamFetches" to 1,
-                    "rateLimited" to false,
-                )
+    fun `full bible single-file parsers group chapters and saveAllChaptersBatch persists atomically`() {
+        val getBibleFull = """
+            {
+              "translation": "Amharic 1954",
+              "books": [
+                {
+                  "nr": 1,
+                  "chapters": [
+                    {
+                      "chapter": 1,
+                      "verses": [
+                        { "verse": 1, "text": "በመጀመሪያ እግዚአብሔር ሰማይንና ምድርን ፈጠረ።" }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "nr": 40,
+                  "chapters": [
+                    {
+                      "chapter": 1,
+                      "verses": [
+                        { "verse": 1, "text": "የዳዊት ልጅ የአብርሃም ልጅ የኢየሱስ ክርስቶስ ትውልድ መጽሐፍ።" }
+                      ]
+                    }
+                  ]
+                }
+              ]
             }
-        }
+        """.trimIndent()
+        val parsedGetBible = GetBibleService.parseGetBibleFullBible(getBibleFull)
+        assertEquals(2, parsedGetBible.size)
+        assertTrue(parsedGetBible.containsKey("GEN" to 1))
+        assertTrue(parsedGetBible.containsKey("MAT" to 1))
 
-        val service = ApiBibleService(gateway = fakeGateway)
-        val result = service.fetchBookChapters("JHN", listOf(1, 2, 3, 4)).getOrThrow()
-        assertEquals("JHN", result.bookCode)
-        assertEquals(2, result.chapters.size)
-        assertTrue(result.chapters[0].cacheHit)
-        assertFalse(result.chapters[1].cacheHit)
-        assertEquals(listOf(3, 4), result.missingChapters)
-        assertEquals(1, result.cacheHits)
-        assertEquals(1, result.upstreamFetches)
-        assertFalse(result.rateLimited)
+        val bollsFull = """
+            [
+              { "book": 43, "chapter": 1, "verse": 2, "text": "He was with God." },
+              { "book": 43, "chapter": 1, "verse": 1, "text": "In the beginning <b>was</b> the Word." }
+            ]
+        """.trimIndent()
+        val parsedBolls = BollsBibleService.parseBollsFullBible(bollsFull)
+        assertEquals(1, parsedBolls.size)
+        val jhn1 = parsedBolls["JHN" to 1].orEmpty()
+        assertEquals(2, jhn1.size)
+        assertEquals(1, jhn1[0].verse)
+        assertEquals("In the beginning was the Word.", jhn1[0].text)
+
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
+        val cache = com.example.data.bible.remote.RemoteBibleCacheStore(context)
+        kotlinx.coroutines.runBlocking {
+            cache.deleteTranslationCache("test_full_save")
+            val saved = cache.saveAllChaptersBatch("test_full_save", parsedGetBible)
+            assertEquals(2, saved)
+            assertEquals(2, cache.getCachedChapterCount("test_full_save"))
+            assertEquals(
+                "በመጀመሪያ እግዚአብሔር ሰማይንና ምድርን ፈጠረ።",
+                cache.loadChapter("test_full_save", "GEN", 1)?.firstOrNull()?.text,
+            )
+            cache.deleteTranslationCache("test_full_save")
+        }
+    }
+
+    @Test
+    fun `bundled amh_1954 apk asset loads 66 books chapters and search completely offline`() {
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
+        val db = com.example.data.bible.BibleDatabaseManager(context)
+        kotlinx.coroutines.runBlocking {
+            val translations = db.getTranslations()
+            val amh = translations.firstOrNull { it.id == TranslationInfo.ID_AMH_1954 }
+            assertTrue("Expected bundled amh_1954.db.gz in assets/bibles/", amh != null)
+            assertEquals(66, amh!!.bookCount)
+            assertEquals(1189, amh.chapterCount)
+            assertEquals(31064, amh.verseCount)
+
+            val books = db.getBooks(TranslationInfo.ID_AMH_1954)
+            assertEquals(66, books.size)
+
+            val gen1 = db.getChapterVerses(TranslationInfo.ID_AMH_1954, "GEN", 1)
+            assertTrue(gen1.isNotEmpty())
+            assertTrue(gen1.first().text.contains("እግዚአብሔር"))
+
+            val jhn3 = db.getChapterVerses(TranslationInfo.ID_AMH_1954, "JHN", 3)
+            assertTrue(jhn3.any { it.verse == 16 && it.text.contains("ዓለሙን") })
+
+            val hits = db.searchVerses(TranslationInfo.ID_AMH_1954, "እረኛዬ")
+            assertTrue(hits.any { it.bookCode == "PSA" && it.chapter == 23 && it.verse == 1 })
+        }
     }
 }

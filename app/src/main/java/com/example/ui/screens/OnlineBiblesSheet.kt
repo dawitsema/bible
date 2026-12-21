@@ -121,76 +121,22 @@ fun OnlineBiblesSheet(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            // API.Bible key status & monthly quota banner
-            val limitReached = catalog.apiBibleConfigured &&
-                catalog.apiBibleMonthlyUsed >= catalog.apiBibleMonthlyLimit
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp),
-                shape = RoundedCornerShape(14.dp),
-                color = when {
-                    limitReached -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.7f)
-                    catalog.apiBibleConfigured -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
-                    else -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f)
-                },
-            ) {
-                Column(
+            if (!catalog.openBibleStatus.isNullOrBlank()) {
+                Surface(
                     modifier = Modifier
-                        .padding(horizontal = 12.dp, vertical = 10.dp)
-                        .testTag("online_bibles_api_status"),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
                 ) {
-                    val statusTint = when {
-                        limitReached -> MaterialTheme.colorScheme.onErrorContainer
-                        catalog.apiBibleConfigured -> MaterialTheme.colorScheme.onPrimaryContainer
-                        else -> MaterialTheme.colorScheme.onSecondaryContainer
-                    }
                     Text(
-                        text = stringResource(
-                            if (catalog.apiBibleConfigured) {
-                                R.string.online_bibles_api_connected
-                            } else {
-                                R.string.online_bibles_api_missing_key
-                            }
-                        ),
+                        text = catalog.openBibleStatus,
                         style = MaterialTheme.typography.labelSmall,
-                        fontWeight = if (catalog.apiBibleConfigured) FontWeight.SemiBold else FontWeight.Normal,
-                        color = statusTint,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier
+                            .padding(horizontal = 12.dp, vertical = 10.dp)
+                            .testTag("online_bibles_api_status"),
                     )
-                    if (catalog.apiBibleConfigured) {
-                        Text(
-                            text = if (limitReached) {
-                                stringResource(
-                                    R.string.online_bibles_api_limit_reached,
-                                    catalog.apiBibleMonthlyLimit,
-                                )
-                            } else {
-                                stringResource(
-                                    R.string.online_bibles_api_quota,
-                                    catalog.apiBibleMonthlyUsed,
-                                    catalog.apiBibleMonthlyLimit,
-                                )
-                            },
-                            style = MaterialTheme.typography.labelSmall,
-                            color = statusTint,
-                            modifier = Modifier.testTag("online_bibles_api_quota"),
-                        )
-                    }
-                    if (!catalog.openBibleStatus.isNullOrBlank()) {
-                        Text(
-                            text = catalog.openBibleStatus,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = statusTint.copy(alpha = 0.85f),
-                        )
-                    }
-                    if (!catalog.apiBibleStatus.isNullOrBlank()) {
-                        Text(
-                            text = catalog.apiBibleStatus,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = statusTint.copy(alpha = 0.85f),
-                        )
-                    }
                 }
             }
 
@@ -264,12 +210,13 @@ private fun RemoteTranslationCard(
     onClearCache: () -> Unit,
 ) {
     val isPinned = remember(item) { EthiopianLanguageMatcher.isPinned(item) }
+    val isBundled = item.source == TranslationInfo.SOURCE_BUNDLED
     val totalChapters = item.chapterCount.takeIf { it > 0 } ?: 1_189
     val isDownloading = downloadState?.isDownloading == true
-    val isFullyDownloaded = cachedChapterCount >= totalChapters || downloadState?.isComplete == true
-    val shownCompleted = maxOf(cachedChapterCount, downloadState?.completedChapters ?: 0).coerceAtMost(totalChapters)
+    val isFullyDownloaded = isBundled || cachedChapterCount >= totalChapters || downloadState?.isComplete == true
+    val shownCompleted = if (isBundled) totalChapters else maxOf(cachedChapterCount, downloadState?.completedChapters ?: 0).coerceAtMost(totalChapters)
     val percent = ((shownCompleted.toFloat() / totalChapters) * 100f).toInt().coerceIn(0, 100)
-    val hasPartial = shownCompleted in 1 until totalChapters
+    val hasPartial = !isBundled && shownCompleted in 1 until totalChapters
 
     Surface(
         modifier = Modifier
@@ -368,6 +315,8 @@ private fun RemoteTranslationCard(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     val (sourceResId, badgeColor) = when (item.source) {
+                        TranslationInfo.SOURCE_BUNDLED ->
+                            R.string.online_bibles_source_bundled to MaterialTheme.colorScheme.secondaryContainer
                         TranslationInfo.SOURCE_API_BIBLE ->
                             R.string.online_bibles_source_api to MaterialTheme.colorScheme.tertiaryContainer
                         TranslationInfo.SOURCE_GET_BIBLE ->
@@ -435,20 +384,6 @@ private fun RemoteTranslationCard(
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    if (item.source == TranslationInfo.SOURCE_API_BIBLE &&
-                        downloadState != null &&
-                        (downloadState.cacheHits > 0 || downloadState.upstreamRequests > 0)
-                    ) {
-                        Text(
-                            text = stringResource(
-                                R.string.online_bibles_download_cache_stats,
-                                downloadState.cacheHits,
-                                downloadState.upstreamRequests,
-                            ),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
-                        )
-                    }
                 }
             }
 
@@ -460,51 +395,53 @@ private fun RemoteTranslationCard(
                 )
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (!isAdded) {
-                    Button(
-                        onClick = onAdd,
-                        modifier = Modifier.testTag("online_bible_add_${item.remoteId}"),
-                    ) {
-                        Text(stringResource(R.string.online_bibles_add))
-                    }
-                } else {
-                    if (isDownloading) {
-                        OutlinedButton(
-                            onClick = onCancelDownload,
-                            modifier = Modifier.testTag("online_bible_stop_${item.remoteId}"),
-                        ) {
-                            Text(stringResource(R.string.online_bibles_cancel_download))
-                        }
-                    } else if (!isFullyDownloaded) {
+            if (!isBundled) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (!isAdded) {
                         Button(
-                            onClick = onDownload,
-                            modifier = Modifier.testTag("online_bible_download_${item.remoteId}"),
+                            onClick = onAdd,
+                            modifier = Modifier.testTag("online_bible_add_${item.remoteId}"),
                         ) {
-                            Icon(
-                                imageVector = AppIcons.Download,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = stringResource(
-                                    if (hasPartial) R.string.online_bibles_resume_download
-                                    else R.string.online_bibles_download,
-                                ),
-                            )
+                            Text(stringResource(R.string.online_bibles_add))
                         }
-                    }
-                    OutlinedButton(
-                        onClick = onClearCache,
-                        enabled = cachedChapterCount > 0 || isDownloading,
-                        modifier = Modifier.testTag("online_bible_remove_${item.remoteId}"),
-                    ) {
-                        Text(stringResource(R.string.online_bibles_remove))
+                    } else {
+                        if (isDownloading) {
+                            OutlinedButton(
+                                onClick = onCancelDownload,
+                                modifier = Modifier.testTag("online_bible_stop_${item.remoteId}"),
+                            ) {
+                                Text(stringResource(R.string.online_bibles_cancel_download))
+                            }
+                        } else if (!isFullyDownloaded) {
+                            Button(
+                                onClick = onDownload,
+                                modifier = Modifier.testTag("online_bible_download_${item.remoteId}"),
+                            ) {
+                                Icon(
+                                    imageVector = AppIcons.Download,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = stringResource(
+                                        if (hasPartial) R.string.online_bibles_resume_download
+                                        else R.string.online_bibles_download,
+                                    ),
+                                )
+                            }
+                        }
+                        OutlinedButton(
+                            onClick = onClearCache,
+                            enabled = cachedChapterCount > 0 || isDownloading,
+                            modifier = Modifier.testTag("online_bible_remove_${item.remoteId}"),
+                        ) {
+                            Text(stringResource(R.string.online_bibles_remove))
+                        }
                     }
                 }
             }

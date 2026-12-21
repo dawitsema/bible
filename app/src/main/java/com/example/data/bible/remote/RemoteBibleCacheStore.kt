@@ -106,7 +106,7 @@ class RemoteBibleCacheStore(context: Context) {
                 }
             )
         }
-        enabledFile.writeText(arr.toString(), Charsets.UTF_8)
+        writeTextAtomic(enabledFile, arr.toString())
     }
 
     suspend fun loadCatalogCache(): List<RemoteTranslationItem> = withContext(Dispatchers.IO) {
@@ -165,7 +165,7 @@ class RemoteBibleCacheStore(context: Context) {
                 }
             )
         }
-        catalogFile.writeText(arr.toString(), Charsets.UTF_8)
+        writeTextAtomic(catalogFile, arr.toString())
     }
 
     suspend fun loadBooks(translationId: String): List<BibleBook>? = withContext(Dispatchers.IO) {
@@ -201,7 +201,7 @@ class RemoteBibleCacheStore(context: Context) {
                 }
             )
         }
-        File(booksDir, "${safeId(translationId)}.json").writeText(arr.toString(), Charsets.UTF_8)
+        writeTextAtomic(File(booksDir, "${safeId(translationId)}.json"), arr.toString())
     }
 
     suspend fun loadChapter(
@@ -236,6 +236,39 @@ class RemoteBibleCacheStore(context: Context) {
     ) = withContext(Dispatchers.IO) {
         if (verses.isEmpty()) return@withContext
         val dir = File(chaptersDir, safeId(translationId)).apply { mkdirs() }
+        writeChapterFile(dir, bookCode, chapter, verses)
+    }
+
+    /**
+     * Atomically saves an entire downloaded Bible's chapters into on-device storage in one pass
+     * and invokes [onProgress] periodically so the UI updates smoothly.
+     */
+    suspend fun saveAllChaptersBatch(
+        translationId: String,
+        chapters: Map<Pair<String, Int>, List<BibleVerse>>,
+        onProgress: ((savedCount: Int, totalCount: Int) -> Unit)? = null,
+    ): Int = withContext(Dispatchers.IO) {
+        if (chapters.isEmpty()) return@withContext 0
+        val dir = File(chaptersDir, safeId(translationId)).apply { mkdirs() }
+        val total = chapters.size
+        var saved = 0
+        for ((key, verses) in chapters) {
+            if (verses.isEmpty()) continue
+            writeChapterFile(dir, key.first, key.second, verses)
+            saved++
+            if (onProgress != null && (saved % 25 == 0 || saved == total)) {
+                onProgress(saved, total)
+            }
+        }
+        saved
+    }
+
+    private fun writeChapterFile(
+        dir: File,
+        bookCode: String,
+        chapter: Int,
+        verses: List<BibleVerse>,
+    ) {
         val file = File(dir, "${safeId(bookCode.uppercase())}_$chapter.json")
         val arr = JSONArray()
         verses.forEach { v ->
@@ -251,7 +284,23 @@ class RemoteBibleCacheStore(context: Context) {
                 }
             )
         }
-        file.writeText(arr.toString(), Charsets.UTF_8)
+        writeTextAtomic(file, arr.toString())
+    }
+
+    private fun writeTextAtomic(target: File, content: String) {
+        target.parentFile?.mkdirs()
+        val tmp = File(target.parentFile, "${target.name}.tmp")
+        try {
+            tmp.writeText(content, Charsets.UTF_8)
+            if (target.exists()) target.delete()
+            if (!tmp.renameTo(target)) {
+                tmp.copyTo(target, overwrite = true)
+                tmp.delete()
+            }
+        } catch (e: Exception) {
+            tmp.delete()
+            throw e
+        }
     }
 
     private fun endpointFile(): File = File(rootDir, "resolved_endpoints.json")
@@ -271,7 +320,7 @@ class RemoteBibleCacheStore(context: Context) {
                         put("remoteId", remoteId)
                     },
                 )
-                endpointFile().writeText(obj.toString(), Charsets.UTF_8)
+                writeTextAtomic(endpointFile(), obj.toString())
             }
         }
 
@@ -290,7 +339,11 @@ class RemoteBibleCacheStore(context: Context) {
 
     fun getCachedChapterCount(translationId: String): Int {
         val dir = File(chaptersDir, safeId(translationId))
-        return if (dir.exists()) dir.listFiles()?.count { it.isFile && it.name.endsWith(".json") } ?: 0 else 0
+        return if (dir.exists()) {
+            dir.listFiles()?.count { it.isFile && it.name.endsWith(".json") && it.length() > 2L } ?: 0
+        } else {
+            0
+        }
     }
 
     suspend fun getCachedChapterKeys(translationId: String): Set<String> = withContext(Dispatchers.IO) {
@@ -298,7 +351,7 @@ class RemoteBibleCacheStore(context: Context) {
         if (!dir.exists()) return@withContext emptySet()
         dir.listFiles()
             ?.asSequence()
-            ?.filter { it.isFile && it.name.endsWith(".json") }
+            ?.filter { it.isFile && it.name.endsWith(".json") && it.length() > 2L }
             ?.map { it.name.removeSuffix(".json") }
             ?.toSet()
             ?: emptySet()

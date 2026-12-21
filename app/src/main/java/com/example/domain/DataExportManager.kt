@@ -32,7 +32,9 @@ object DataExportManager {
             put("reminderHour", settings.reminderHour)
             put("reminderMinute", settings.reminderMinute)
             put("readerTheme", settings.readerTheme.key)
+            put("readerMode", settings.readerMode.key)
             put("readerFontSizeSp", settings.readerFontSizeSp.toDouble())
+            put("readerFontStyle", settings.readerFontStyle)
         }
         root.put("settings", settingsObj)
 

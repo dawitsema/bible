@@ -21,10 +21,9 @@ data class TranslationInfo(
     val isRemote: Boolean get() = source != SOURCE_BUNDLED
 
     val isPinnedPriority: Boolean
-        get() = id == ID_AMH_1954 || id == ID_AMH_NASV || run {
+        get() = id == ID_AMH_1954 || run {
             val hay = "$id ${remoteId.orEmpty()} $name $shortName $languageName".lowercase()
             language == "am" ||
-                hay.contains("nasv") ||
                 hay.contains("amh") ||
                 hay.contains("amharic") ||
                 hay.contains("አማርኛ") ||
@@ -35,21 +34,18 @@ data class TranslationInfo(
 
     fun pinnedRank(): Int {
         if (id == ID_AMH_1954) return 0
-        if (id == ID_AMH_NASV) return 1
         if (!isPinnedPriority) return 10
         val hay = "$shortName $name ${remoteId.orEmpty()} $id".lowercase()
         return when {
             hay.contains("1954") || hay.contains("hsab") || hay.contains("haile") -> 0
-            hay.contains("nasv") || hay.contains("መደበኛ") -> 1
-            hay.contains("1962") || hay.contains("amh") -> 2
-            else -> 3
+            hay.contains("1962") || hay.contains("amh") -> 1
+            else -> 2
         }
     }
 
     companion object {
         const val ID_AMH_1954 = "amh_1954"
-        const val ID_AMH_NASV = "apibible_nasv"
-        val ALLOWED_AMHARIC_IDS: Set<String> = setOf(ID_AMH_1954, ID_AMH_NASV)
+        val ALLOWED_AMHARIC_IDS: Set<String> = setOf(ID_AMH_1954)
 
         const val SOURCE_BUNDLED = "BUNDLED"
         const val SOURCE_API_BIBLE = "API_BIBLE"
@@ -61,7 +57,6 @@ data class TranslationInfo(
             list.sortedWith(
                 compareBy<TranslationInfo>(
                     { it.pinnedRank() },
-                    { if (it.source == SOURCE_API_BIBLE) 1 else 0 },
                     { -it.bookCount },
                     { it.name.lowercase() },
                 )

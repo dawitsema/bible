@@ -98,6 +98,7 @@ import com.example.ui.theme.ParchmentBg
 import com.example.ui.theme.SepiaBg
 import com.example.ui.theme.SepiaInk
 import com.example.ui.theme.SepiaInkMuted
+import com.example.ui.theme.ReaderFontStyle
 import com.example.ui.theme.TerracottaLocked
 import com.example.ui.theme.scriptureFontFor
 import kotlinx.coroutines.delay
@@ -132,6 +133,8 @@ fun FocusReelReader(
     translationShortNamesById: Map<String, String> = emptyMap(),
     onSwitchToNewTestament: () -> Unit = {},
     onOpenTranslationSheet: () -> Unit = {},
+    fontStyle: ReaderFontStyle = ReaderFontStyle.NOTO_SANS,
+    onOpenVerseActionsWithBg: ((translationId: String, verse: BibleVerse, palette: FocusGradientPalette) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val reelItems = remember(chapters) {
@@ -397,7 +400,7 @@ fun FocusReelReader(
                                     Text(
                                         text = "$bookTitle ${item.chapter}:${item.verse.verseLabel}  ·  ${item.globalIndex + 1} / ${item.totalCount}",
                                         style = MaterialTheme.typography.labelLarge,
-                                        fontFamily = scriptureFontFor(bookTitle),
+                                        fontFamily = scriptureFontFor(bookTitle, fontStyle),
                                         color = inkColor,
                                         modifier = Modifier.testTag("reel_chapter_pill_${item.globalIndex}"),
                                     )
@@ -425,7 +428,7 @@ fun FocusReelReader(
                                         text = activeBadgeLabel,
                                         style = MaterialTheme.typography.labelMedium,
                                         fontWeight = FontWeight.SemiBold,
-                                        fontFamily = scriptureFontFor(activeBadgeLabel),
+                                        fontFamily = scriptureFontFor(activeBadgeLabel, fontStyle),
                                         color = MaterialTheme.colorScheme.secondary,
                                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                                     )
@@ -474,7 +477,7 @@ fun FocusReelReader(
                             Text(
                                 text = item.verse.heading,
                                 style = MaterialTheme.typography.titleMedium,
-                                fontFamily = scriptureFontFor(item.verse.heading),
+                                fontFamily = scriptureFontFor(item.verse.heading, fontStyle),
                                 color = MaterialTheme.colorScheme.secondary,
                                 textAlign = TextAlign.Center,
                             )
@@ -499,7 +502,11 @@ fun FocusReelReader(
                                     onClick = {},
                                     onLongClick = {
                                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        onOpenVerseActions(item.translationId, item.verse)
+                                        if (onOpenVerseActionsWithBg != null) {
+                                            onOpenVerseActionsWithBg(item.translationId, item.verse, item.backgroundPalette)
+                                        } else {
+                                            onOpenVerseActions(item.translationId, item.verse)
+                                        }
                                     },
                                     onDoubleClick = {
                                         if (!lastPageTapInUpperRight) {
@@ -516,6 +523,7 @@ fun FocusReelReader(
                                 text = item.verse.verseLabel,
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold,
+                                fontFamily = fontStyle.latinFamily,
                                 color = MaterialTheme.colorScheme.secondary,
                             )
                             Spacer(modifier = Modifier.height(10.dp))
@@ -524,7 +532,7 @@ fun FocusReelReader(
                                 text = item.verse.text,
                                 fontSize = reelTextSize.sp,
                                 lineHeight = (reelTextSize * 1.52f).sp,
-                                fontFamily = scriptureFontFor(item.verse.text),
+                                fontFamily = scriptureFontFor(item.verse.text, fontStyle),
                                 color = inkColor,
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier.testTag("reel_verse_text_${item.globalIndex}"),

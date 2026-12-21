@@ -27,7 +27,7 @@ class ExampleRobolectricTest {
     val composeRule = createAndroidComposeRule<MainActivity>()
 
     @Test
-    fun `app name is Tik-Bible and only two pinned Amharic Bibles remain`() = runTest {
+    fun `app name is Tik-Bible and only 1954 Amharic Bible remains`() = runTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val appName = context.getString(R.string.app_name)
         assertEquals("Tik-Bible", appName)
@@ -38,7 +38,7 @@ class ExampleRobolectricTest {
 
         val curated = TwoBibleCatalog.ALL_ITEMS
         assertEquals(
-            listOf(TranslationInfo.ID_AMH_1954, TranslationInfo.ID_AMH_NASV),
+            listOf(TranslationInfo.ID_AMH_1954),
             curated.map { it.id },
         )
         assertTrue(curated.all { it.languageCode == "amh" && it.bookCount == 66 })

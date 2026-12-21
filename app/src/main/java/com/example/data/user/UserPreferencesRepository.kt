@@ -53,6 +53,7 @@ data class UserSettings(
     val readerTheme: ReaderTheme = ReaderTheme.LIGHT,
     val readerMode: ReaderMode = ReaderMode.REEL,
     val readerFontSizeSp: Float = 19f,
+    val readerFontStyle: String = "noto_sans",
     val lastReadTranslationId: String = "amh_1954",
     val lastReadBookCode: String = "MAT",
     val lastReadChapter: Int = 1,
@@ -83,6 +84,7 @@ class UserPreferencesRepository(private val context: Context) {
         val READER_THEME = stringPreferencesKey("reader_theme")
         val READER_MODE = stringPreferencesKey("reader_mode")
         val READER_FONT_SIZE_SP = floatPreferencesKey("reader_font_size_sp")
+        val READER_FONT_STYLE = stringPreferencesKey("reader_font_style")
         val LAST_READ_TRANSLATION_ID = stringPreferencesKey("last_read_translation_id")
         val LAST_READ_BOOK_CODE = stringPreferencesKey("last_read_book_code")
         val LAST_READ_CHAPTER = intPreferencesKey("last_read_chapter")
@@ -117,6 +119,7 @@ class UserPreferencesRepository(private val context: Context) {
             readerTheme = ReaderTheme.fromKey(p[Keys.READER_THEME]),
             readerMode = ReaderMode.fromKey(p[Keys.READER_MODE]),
             readerFontSizeSp = p[Keys.READER_FONT_SIZE_SP] ?: 19f,
+            readerFontStyle = p[Keys.READER_FONT_STYLE] ?: "noto_sans",
             lastReadTranslationId = p[Keys.LAST_READ_TRANSLATION_ID] ?: "amh_1954",
             lastReadBookCode = p[Keys.LAST_READ_BOOK_CODE] ?: "MAT",
             lastReadChapter = p[Keys.LAST_READ_CHAPTER] ?: 1,
@@ -191,6 +194,10 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun setReaderFontSize(sp: Float) {
         context.tikBiblePrefs.edit { it[Keys.READER_FONT_SIZE_SP] = sp.coerceIn(14f, 30f) }
+    }
+
+    suspend fun setReaderFontStyle(styleKey: String) {
+        context.tikBiblePrefs.edit { it[Keys.READER_FONT_STYLE] = styleKey }
     }
 
     suspend fun setLastReadPosition(translationId: String, bookCode: String, chapter: Int, verse: Int) {

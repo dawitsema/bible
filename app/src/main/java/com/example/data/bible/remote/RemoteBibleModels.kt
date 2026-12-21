@@ -78,10 +78,6 @@ data class BibleDownloadState(
 
 data class RemoteBibleCatalogState(
     val isLoading: Boolean = false,
-    val apiBibleConfigured: Boolean = false,
-    val apiBibleMonthlyUsed: Int = 0,
-    val apiBibleMonthlyLimit: Int = API_BIBLE_MONTHLY_LIMIT,
-    val apiBibleStatus: String? = null,
     val openBibleStatus: String? = null,
     val items: List<RemoteTranslationItem> = emptyList(),
     val enabledIds: Set<String> = emptySet(),
@@ -89,11 +85,7 @@ data class RemoteBibleCatalogState(
     val downloads: Map<String, BibleDownloadState> = emptyMap(),
     val errorMessage: String? = null,
     val lastUpdatedEpochMs: Long = 0L,
-) {
-    companion object {
-        const val API_BIBLE_MONTHLY_LIMIT = 5_000
-    }
-}
+)
 
 object EthiopianLanguageMatcher {
 
@@ -180,9 +172,7 @@ object EthiopianLanguageMatcher {
         return when (item.filterGroup) {
             BibleLanguageFilter.AMHARIC ->
                 text.contains("1954") || text.contains("1962") || text.contains("1994") ||
-                    text.contains("haile") || text.contains("hsab") ||
-                    text.contains("nasv") || text.contains("standard") ||
-                    text.contains("መደበኛ") || item.bookCount >= 66
+                    text.contains("haile") || text.contains("hsab") || item.bookCount >= 66
             BibleLanguageFilter.ENGLISH ->
                 text.contains("niv") || text.contains("new international") ||
                     text.contains("amp") || text.contains("amplified") ||
@@ -202,8 +192,7 @@ object EthiopianLanguageMatcher {
     fun isPinned(item: RemoteTranslationItem): Boolean {
         if (item.filterGroup == BibleLanguageFilter.AMHARIC) return true
         val text = "${item.name} ${item.localName} ${item.shortName} ${item.remoteId} ${item.description}".lowercase()
-        return text.contains("nasv") ||
-            text.contains("amh1954") ||
+        return text.contains("amh1954") ||
             text.contains("amh1962") ||
             text.contains("hsab") ||
             text.contains("amharic") ||
@@ -216,10 +205,8 @@ object EthiopianLanguageMatcher {
         return when {
             item.id == TranslationInfo.ID_AMH_1954 ||
                 text.contains("1954") || text.contains("hsab") || text.contains("haile") -> 0
-            item.id == TranslationInfo.ID_AMH_NASV ||
-                text.contains("nasv") || text.contains("መደበኛ") -> 1
-            text.contains("1962") || text.contains("amh") -> 2
-            else -> 3
+            text.contains("1962") || text.contains("amh") -> 1
+            else -> 2
         }
     }
 
@@ -251,78 +238,42 @@ object EthiopianLanguageMatcher {
 }
 
 /**
- * The app's two curated, permanently pinned Amharic Bibles:
- *  1) 1954 Amharic Bible (keyless open sources: GetBible v2 -> Bolls Life -> HelloAO)
- *  2) NASV — New Amharic Standard Version (API.Bible)
+ * The app's single pinned Amharic Bible:
+ *  - 1954 Amharic Bible (keyless open sources: GetBible v2 -> Bolls Life -> HelloAO)
  */
 object TwoBibleCatalog {
     val AMH_1954_ITEM = RemoteTranslationItem(
         id = TranslationInfo.ID_AMH_1954,
-        remoteId = "amharic",
-        source = TranslationInfo.SOURCE_GET_BIBLE,
+        remoteId = "amh_1954",
+        source = TranslationInfo.SOURCE_BUNDLED,
         name = "1954 Amharic Bible",
         localName = "1954 የአማርኛ መጽሐፍ ቅዱስ",
         shortName = "1954",
         languageCode = "amh",
         languageName = "Amharic",
         filterGroup = BibleLanguageFilter.AMHARIC,
-        description = "Full 66-book 1954 Amharic edition • Free open sources (GetBible / Bolls Life / Open License)",
-        copyright = "1954 Amharic • Open Access",
+        description = "Full 66-book 1954 Amharic Bible • Bundled offline inside the app (1,189 chapters)",
+        copyright = "Copyright © 1962, 2003 United Bible Societies",
         testamentCoverage = "OT_NT",
         bookCount = 66,
         chapterCount = 1189,
         isPriorityMatch = true,
     )
 
-    const val NASV_API_BIBLE_ID = "1e917eb2e5eb39ef-01"
-
-    val AMH_NASV_ITEM = RemoteTranslationItem(
-        id = TranslationInfo.ID_AMH_NASV,
-        remoteId = NASV_API_BIBLE_ID,
-        source = TranslationInfo.SOURCE_API_BIBLE,
-        name = "New Amharic Standard Version (NASV)",
-        localName = "አዲሱ መደበኛ ትርጉም (NASV)",
-        shortName = "NASV",
-        languageCode = "amh",
-        languageName = "Amharic",
-        filterGroup = BibleLanguageFilter.AMHARIC,
-        description = "Full 66-book New Amharic Standard Version (ID: $NASV_API_BIBLE_ID) • Cached once on Firebase + offline JSON",
-        copyright = "Biblica / API.Bible",
-        testamentCoverage = "OT_NT",
-        bookCount = 66,
-        chapterCount = 1189,
-        isPriorityMatch = true,
-    )
-
-    val ALL_ITEMS: List<RemoteTranslationItem> = listOf(AMH_1954_ITEM, AMH_NASV_ITEM)
+    val ALL_ITEMS: List<RemoteTranslationItem> = listOf(AMH_1954_ITEM)
 
     fun toTranslationInfos(
         cachedCounts: Map<String, Int> = emptyMap(),
     ): List<TranslationInfo> = ALL_ITEMS.map { item ->
         item.toTranslationInfo().copy(
-            isCachedOffline = (cachedCounts[item.id] ?: 0) > 0,
+            isCachedOffline = item.source == TranslationInfo.SOURCE_BUNDLED || (cachedCounts[item.id] ?: 0) > 0,
         )
-    }
-
-    fun isNasvMatch(item: RemoteTranslationItem): Boolean {
-        val hay = "${item.id} ${item.remoteId} ${item.name} ${item.localName} ${item.shortName} ${item.description}".lowercase()
-        return hay.contains("nasv") ||
-            hay.contains("new amharic standard") ||
-            hay.contains("አዲሱ መደበኛ") ||
-            (item.filterGroup == BibleLanguageFilter.AMHARIC && hay.contains("standard"))
-    }
-
-    fun findBestNasv(apiItems: List<RemoteTranslationItem>): RemoteTranslationItem? {
-        val amharic = apiItems.filter { it.filterGroup == BibleLanguageFilter.AMHARIC }
-        return amharic.firstOrNull { isNasvMatch(it) }
-            ?: apiItems.firstOrNull { isNasvMatch(it) }
-            ?: amharic.maxByOrNull { it.bookCount }
     }
 
     fun isAmharic1954Match(item: RemoteTranslationItem): Boolean {
         val hay = "${item.id} ${item.remoteId} ${item.name} ${item.localName} ${item.shortName} ${item.description}".lowercase()
         if (item.filterGroup != BibleLanguageFilter.AMHARIC) return false
-        if (isNasvMatch(item)) return false
+        if (hay.contains("nasv") || hay.contains("new amharic standard") || hay.contains("አዲሱ መደበኛ")) return false
         return hay.contains("1954") ||
             hay.contains("1962") ||
             hay.contains("hsab") ||

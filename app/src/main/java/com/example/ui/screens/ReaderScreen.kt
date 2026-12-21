@@ -1,6 +1,12 @@
 package com.example.ui.screens
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -36,6 +42,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -79,6 +86,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -92,6 +100,7 @@ import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -124,8 +133,10 @@ import com.example.ui.theme.ParchmentBg
 import com.example.ui.theme.SepiaBg
 import com.example.ui.theme.SepiaInk
 import com.example.ui.theme.SepiaInkMuted
+import com.example.ui.theme.ReaderFontStyle
 import com.example.ui.theme.TerracottaLocked
 import com.example.ui.theme.scriptureFontFor
+import com.example.ui.util.VerseImageExporter
 import java.util.Locale
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -145,10 +156,15 @@ fun ReaderScreen(
 ) {
     @Suppress("DEPRECATION")
     val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
+    val scope = rememberCoroutineScope()
     val reader = state.reader
     val listState = rememberLazyListState()
     val isReelMode = state.settings.readerMode == ReaderMode.REEL
+    val activeFontStyle = remember(state.settings.readerFontStyle) {
+        ReaderFontStyle.fromKey(state.settings.readerFontStyle)
+    }
 
     var controlsVisible by remember { mutableStateOf(true) }
     var viewportSize by remember { mutableStateOf(IntSize.Zero) }
@@ -164,6 +180,21 @@ fun ReaderScreen(
     var showOnlineBiblesSheet by remember { mutableStateOf(false) }
     var ntOnlySwitchPrompt by remember { mutableStateOf<TranslationInfo?>(null) }
     var selectedVerseForAction by remember { mutableStateOf<Pair<String, BibleVerse>?>(null) }
+    var selectedVerseBgPalette by remember { mutableStateOf<FocusGradientPalette?>(null) }
+    var isSavingVerseImage by remember { mutableStateOf(false) }
+    var pendingGallerySave by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val storagePermissionDeniedMsg = stringResource(R.string.reader_storage_permission_needed)
+    val storagePermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        val action = pendingGallerySave
+        pendingGallerySave = null
+        if (granted) {
+            action?.invoke()
+        } else {
+            viewModel.postStatusMessage(storagePermissionDeniedMsg)
+        }
+    }
 
     val hasActiveOverlay = showBookSheet || showSearchSheet || showAppearanceSheet ||
         showTranslationSheet || showOnlineBiblesSheet || ntOnlySwitchPrompt != null ||
@@ -424,10 +455,10 @@ fun ReaderScreen(
                                 Text(stringResource(R.string.verse_study_retry))
                             }
                             OutlinedButton(
-                                onClick = { showTranslationSheet = true },
+                                onClick = { showOnlineBiblesSheet = true },
                                 modifier = Modifier.testTag("reader_switch_bible_empty_button"),
                             ) {
-                                Text(stringResource(R.string.reader_other_translation))
+                                Text(stringResource(R.string.online_bibles_more_chip))
                             }
                         }
                     }
@@ -437,6 +468,7 @@ fun ReaderScreen(
                     chapters = reader.chapters,
                     readerTheme = state.settings.readerTheme,
                     fontSizeSp = state.settings.readerFontSizeSp,
+                    fontStyle = activeFontStyle,
                     targetScrollVerse = reader.targetScrollVerse,
                     isGuidedTodayMode = reader.isGuidedTodayMode,
                     canCompleteToday = reader.canCompleteToday,
@@ -451,6 +483,15 @@ fun ReaderScreen(
                     onToggleBookmark = viewModel::toggleBookmark,
                     onDoubleTapFavorite = viewModel::markFavoriteVerse,
                     onOpenVerseActions = { transId, verse ->
+                        selectedVerseBgPalette = FocusBackgrounds.forVerse(
+                            verse.bookCode,
+                            verse.chapter,
+                            (verse.verse - 1).coerceAtLeast(0),
+                        )
+                        selectedVerseForAction = transId to verse
+                    },
+                    onOpenVerseActionsWithBg = { transId, verse, palette ->
+                        selectedVerseBgPalette = palette
                         selectedVerseForAction = transId to verse
                     },
                     onNearEndOfLoadedChapters = viewModel::appendNextChapterInFreeReader,
@@ -525,7 +566,7 @@ fun ReaderScreen(
                             Text(
                                 text = title,
                                 style = MaterialTheme.typography.headlineSmall,
-                                fontFamily = scriptureFontFor(title),
+                                fontFamily = scriptureFontFor(title, activeFontStyle),
                                 color = readerInk,
                                 modifier = Modifier
                                     .padding(top = 12.dp, bottom = 4.dp)
@@ -559,6 +600,11 @@ fun ReaderScreen(
                                         onLongClick = {
                                             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                             viewModel.saveScrollVerse(verse.bookCode, verse.chapter, verse.verse)
+                                            selectedVerseBgPalette = FocusBackgrounds.forVerse(
+                                                verse.bookCode,
+                                                verse.chapter,
+                                                (verse.verse - 1).coerceAtLeast(0),
+                                            )
                                             selectedVerseForAction = chapterBlock.translationUsed to verse
                                         },
                                         onDoubleClick = {
@@ -575,7 +621,7 @@ fun ReaderScreen(
                                     Text(
                                         text = verse.heading,
                                         style = MaterialTheme.typography.titleMedium,
-                                        fontFamily = scriptureFontFor(verse.heading),
+                                        fontFamily = scriptureFontFor(verse.heading, activeFontStyle),
                                         color = MaterialTheme.colorScheme.secondary,
                                         modifier = Modifier.padding(top = 6.dp, bottom = 4.dp),
                                     )
@@ -596,7 +642,7 @@ fun ReaderScreen(
                                         },
                                         fontSize = state.settings.readerFontSizeSp.sp,
                                         lineHeight = (state.settings.readerFontSizeSp * 1.5f).sp,
-                                        fontFamily = scriptureFontFor(verse.text),
+                                        fontFamily = scriptureFontFor(verse.text, activeFontStyle),
                                         color = readerInk,
                                         modifier = Modifier.weight(1f),
                                     )
@@ -866,7 +912,7 @@ fun ReaderScreen(
         }
     }
 
-    // Verse Press Action Sheet: Save verse, Copy, Other translation (side-by-side), Highlight
+    // Verse Press Action Sheet: Save verse, Copy, Save image to gallery, Study with Gemini, Highlight
     selectedVerseForAction?.let { (transId, verse) ->
         val verseKey = "$transId:${verse.bookCode}:${verse.chapter}:${verse.verse}"
         val isBookmarked = verseKey in bookmarkSet
@@ -874,30 +920,65 @@ fun ReaderScreen(
         val verseLang = verseTransInfo?.language ?: if (transId.startsWith("amh")) "am" else "en"
         val exactRef = "${CanonicalBibleCatalog.localizedBookName(verse.bookCode, verseLang)} ${verse.chapter}:${verse.verseLabel}"
         val copiedMsg = stringResource(R.string.reader_copied)
-        var showOtherTranslations by remember(transId, verse.id) { mutableStateOf(false) }
+        val imageSavedMsg = stringResource(R.string.reader_image_saved)
+        val imageSaveFailedMsg = stringResource(R.string.reader_image_save_failed)
+        val verseBgPalette = selectedVerseBgPalette ?: FocusBackgrounds.forVerse(
+            verse.bookCode,
+            verse.chapter,
+            (verse.verse - 1).coerceAtLeast(0),
+        )
+        val dismissVerseSheet: () -> Unit = {
+            selectedVerseForAction = null
+            selectedVerseBgPalette = null
+        }
+        val runSaveVerseImage: () -> Unit = {
+            if (!isSavingVerseImage) {
+                isSavingVerseImage = true
+                scope.launch {
+                    val result = VerseImageExporter.saveVerseToGallery(
+                        context = context,
+                        referenceText = exactRef,
+                        verseNumber = verse.verseLabel,
+                        verseText = verse.text,
+                        palette = verseBgPalette,
+                        readerTheme = state.settings.readerTheme,
+                        fontStyle = activeFontStyle,
+                        translationLabel = verseTransInfo?.shortName ?: "1954",
+                    )
+                    isSavingVerseImage = false
+                    if (result.isSuccess) {
+                        viewModel.postStatusMessage(imageSavedMsg)
+                        dismissVerseSheet()
+                    } else {
+                        viewModel.postStatusMessage(imageSaveFailedMsg)
+                    }
+                }
+            }
+        }
 
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
         ModalBottomSheet(
-            onDismissRequest = { selectedVerseForAction = null },
+            onDismissRequest = dismissVerseSheet,
             sheetState = sheetState,
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
+                    .navigationBarsPadding()
                     .padding(horizontal = 20.dp, vertical = 12.dp),
             ) {
                 Text(
                     text = exactRef,
                     style = MaterialTheme.typography.titleLarge,
-                    fontFamily = scriptureFontFor(exactRef),
+                    fontFamily = scriptureFontFor(exactRef, activeFontStyle),
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     text = verse.text,
                     style = MaterialTheme.typography.bodyMedium,
-                    fontFamily = scriptureFontFor(verse.text),
+                    fontFamily = scriptureFontFor(verse.text, activeFontStyle),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(modifier = Modifier.height(14.dp))
@@ -932,7 +1013,7 @@ fun ReaderScreen(
                         onClick = {
                             clipboard.setText(AnnotatedString("$exactRef — ${verse.text}"))
                             viewModel.postStatusMessage(copiedMsg)
-                            selectedVerseForAction = null
+                            dismissVerseSheet()
                         },
                         modifier = Modifier
                             .weight(1f)
@@ -952,30 +1033,46 @@ fun ReaderScreen(
 
                 OutlinedButton(
                     onClick = {
-                        val opening = !showOtherTranslations
-                        showOtherTranslations = opening
-                        if (opening) {
-                            viewModel.loadCrossTranslationVerse(verse.bookCode, verse.chapter, verse.verse)
+                        val needsLegacyPermission = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q &&
+                            ContextCompat.checkSelfPermission(
+                                context,
+                                Manifest.permission.WRITE_EXTERNAL_STORAGE,
+                            ) != PackageManager.PERMISSION_GRANTED
+                        if (needsLegacyPermission) {
+                            pendingGallerySave = runSaveVerseImage
+                            storagePermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                        } else {
+                            runSaveVerseImage()
                         }
                     },
+                    enabled = !isSavingVerseImage,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .testTag("verse_action_other_translations_button"),
+                        .testTag("verse_action_save_image_button"),
                 ) {
-                    Icon(
-                        AppIcons.Translate,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(stringResource(R.string.reader_other_translation))
+                    if (isSavingVerseImage) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(stringResource(R.string.reader_saving_image))
+                    } else {
+                        Icon(
+                            AppIcons.SaveImage,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(stringResource(R.string.reader_save_image))
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(10.dp))
 
                 FilledTonalButton(
                     onClick = {
-                        selectedVerseForAction = null
+                        dismissVerseSheet()
                         if (isSignedIn) {
                             viewModel.openVerseStudy(transId, verse)
                         } else {
@@ -995,121 +1092,35 @@ fun ReaderScreen(
                     Text(stringResource(R.string.reader_study_with_gemini))
                 }
 
-                AnimatedVisibility(visible = showOtherTranslations) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        if (reader.isLoadingComparisons) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(16.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                CircularProgressIndicator(modifier = Modifier.size(28.dp))
-                            }
-                        } else {
-                            val others = reader.crossTranslationResults.filter { it.translation.id != transId }
-                            others.forEach { entry ->
-                                val otherBookName = CanonicalBibleCatalog.localizedBookName(
-                                    verse.bookCode,
-                                    entry.translation.language,
-                                )
-                                Card(
-                                    colors = CardDefaults.cardColors(
-                                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                                    ),
-                                    shape = RoundedCornerShape(14.dp),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .testTag("cross_translation_card_${entry.translation.id}"),
-                                ) {
-                                    Column(modifier = Modifier.padding(12.dp)) {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically,
-                                        ) {
-                                            Text(
-                                                text = entry.translation.name,
-                                                style = MaterialTheme.typography.labelLarge,
-                                                color = MaterialTheme.colorScheme.primary,
-                                                modifier = Modifier.weight(1f),
-                                            )
-                                            if (entry.verse != null) {
-                                                TextButton(
-                                                    onClick = {
-                                                        selectedVerseForAction = null
-                                                        viewModel.switchToTranslationAtVerse(
-                                                            translationId = entry.translation.id,
-                                                            bookCode = verse.bookCode,
-                                                            chapter = verse.chapter,
-                                                            targetVerse = verse.verse,
-                                                        )
-                                                    },
-                                                    modifier = Modifier.testTag("switch_to_translation_${entry.translation.id}"),
-                                                ) {
-                                                    Text(
-                                                        text = stringResource(
-                                                            R.string.reader_switch_to_translation,
-                                                            entry.translation.shortName,
-                                                        ),
-                                                        style = MaterialTheme.typography.labelMedium,
-                                                        fontWeight = FontWeight.Bold,
-                                                    )
-                                                }
-                                            }
-                                        }
-                                        if (entry.verse != null) {
-                                            Text(
-                                                text = "$otherBookName ${entry.verse.chapter}:${entry.verse.verseLabel}",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                fontFamily = scriptureFontFor(otherBookName),
-                                                color = MaterialTheme.colorScheme.secondary,
-                                            )
-                                            Spacer(modifier = Modifier.height(4.dp))
-                                            Text(
-                                                text = entry.verse.text,
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                fontFamily = scriptureFontFor(entry.verse.text),
-                                            )
-                                        } else {
-                                            Spacer(modifier = Modifier.height(4.dp))
-                                            Text(
-                                                text = stringResource(R.string.reader_not_in_translation),
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(stringResource(R.string.reader_highlight_title), style = MaterialTheme.typography.titleMedium)
                 Spacer(modifier = Modifier.height(10.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     HighlightTintsLight.forEachIndexed { idx, color ->
                         Box(
                             modifier = Modifier
-                                .size(44.dp)
+                                .size(48.dp)
                                 .clip(CircleShape)
-                                .background(color)
                                 .clickable {
                                     viewModel.setHighlight(transId, verse, idx)
-                                    selectedVerseForAction = null
+                                    dismissVerseSheet()
                                 },
-                        )
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(CircleShape)
+                                    .background(color),
+                            )
+                        }
                     }
                     TextButton(onClick = {
                         viewModel.setHighlight(transId, verse, null)
-                        selectedVerseForAction = null
+                        dismissVerseSheet()
                     }) {
                         Text(stringResource(R.string.reader_clear_highlight))
                     }
@@ -1273,7 +1284,7 @@ fun ReaderScreen(
                         TextButton(onClick = { pickedBookCode = null }) {
                             Text("← ${book.localizedName(bookLang)}")
                         }
-                        LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             val chunks = (1..book.chapterCount).chunked(5)
                             items(chunks) { rowCh ->
                                 Row(
@@ -1286,9 +1297,18 @@ fun ReaderScreen(
                                                 viewModel.openChapter(book.usfmCode, ch, null)
                                                 showBookSheet = false
                                             },
-                                            modifier = Modifier.weight(1f),
+                                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                                .testTag("chapter_picker_item_$ch"),
                                         ) {
-                                            Text("$ch")
+                                            Text(
+                                                text = "$ch",
+                                                maxLines = 1,
+                                                softWrap = false,
+                                                overflow = TextOverflow.Clip,
+                                            )
                                         }
                                     }
                                     repeat(5 - rowCh.size) {
@@ -1367,10 +1387,20 @@ fun ReaderScreen(
         }
     }
 
-    // Appearance Sheet (Reel/List Mode + Light / Sepia / Dark + Font Size)
+    // Appearance Sheet (Reel/List Mode + Light / Sepia / Dark + Font Size + Font Style)
     if (showAppearanceSheet) {
-        ModalBottomSheet(onDismissRequest = { showAppearanceSheet = false }) {
-            Column(modifier = Modifier.padding(20.dp)) {
+        val appearanceSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ModalBottomSheet(
+            onDismissRequest = { showAppearanceSheet = false },
+            sheetState = appearanceSheetState,
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .navigationBarsPadding()
+                    .padding(horizontal = 20.dp, vertical = 16.dp),
+            ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     FilterChip(
                         selected = state.settings.readerMode == ReaderMode.REEL,
@@ -1390,7 +1420,47 @@ fun ReaderScreen(
                     onValueChange = viewModel::setReaderFontSize,
                     valueRange = 14f..28f,
                 )
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(stringResource(R.string.reader_font_style), style = MaterialTheme.typography.titleMedium)
+                Spacer(modifier = Modifier.height(8.dp))
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    items(ReaderFontStyle.entries, key = { it.key }) { style ->
+                        val isSelected = activeFontStyle == style
+                        val labelText = style.localizedLabel(state.settings.uiLanguage)
+                        FilterChip(
+                            selected = isSelected,
+                            onClick = { viewModel.setReaderFontStyle(style.key) },
+                            modifier = Modifier.testTag("font_style_chip_${style.key}"),
+                            label = {
+                                Text(
+                                    text = buildAnnotatedString {
+                                        withStyle(
+                                            SpanStyle(
+                                                fontFamily = scriptureFontFor(style.sampleText, style),
+                                                fontWeight = FontWeight.SemiBold,
+                                            ),
+                                        ) {
+                                            append(style.sampleText)
+                                        }
+                                        append("  ")
+                                        withStyle(
+                                            SpanStyle(
+                                                fontFamily = scriptureFontFor(labelText, style),
+                                            ),
+                                        ) {
+                                            append(labelText)
+                                        }
+                                    },
+                                    maxLines = 1,
+                                )
+                            },
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(14.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     FilterChip(
                         selected = state.settings.readerTheme == ReaderTheme.LIGHT,
@@ -1408,7 +1478,7 @@ fun ReaderScreen(
                         label = { Text(stringResource(R.string.reader_theme_dark)) },
                     )
                 }
-                Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(16.dp))
             }
         }
     }
@@ -1463,7 +1533,6 @@ fun ReaderScreen(
                         "${stringResource(R.string.reader_includes_book, currentBookInTargetLang)} • ${stringResource(R.string.reader_coverage_ot_nt)}"
                     }
                     val sourceTag = when (t.source) {
-                        TranslationInfo.SOURCE_API_BIBLE -> " • ${stringResource(R.string.online_bibles_source_api)}"
                         TranslationInfo.SOURCE_OPEN_BIBLE -> " • ${stringResource(R.string.online_bibles_source_open)}"
                         TranslationInfo.SOURCE_GET_BIBLE -> " • ${stringResource(R.string.online_bibles_source_getbible)}"
                         TranslationInfo.SOURCE_BOLLS_LIFE -> " • ${stringResource(R.string.online_bibles_source_bolls)}"

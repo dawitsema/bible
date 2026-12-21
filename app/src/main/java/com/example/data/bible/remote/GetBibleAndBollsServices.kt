@@ -42,6 +42,20 @@ class GetBibleService(
         }
     }
 
+    /**
+     * Downloads the entire translation in a single JSON request (`/{abbr}.json`) so the
+     * device saves every book and chapter locally once instead of making 1,189 requests.
+     */
+    suspend fun fetchFullBible(
+        abbreviation: String,
+    ): Result<Map<Pair<String, Int>, List<BibleVerse>>> = withContext(Dispatchers.IO) {
+        runCatching {
+            val abbr = URLEncoder.encode(abbreviation.lowercase(), "UTF-8")
+            val raw = fetchJsonString("$baseUrl/$abbr.json", readTimeoutMs = FULL_BIBLE_READ_TIMEOUT_MS)
+            parseGetBibleFullBible(raw)
+        }
+    }
+
     companion object {
         const val DEFAULT_BASE_URL = "https://api.getbible.net/v2"
         private val BUNDLED_ABBRS = setOf("kjv", "web")
@@ -112,6 +126,48 @@ class GetBibleService(
             }
             return results
         }
+
+        fun parseGetBibleFullBible(rawJson: String): Map<Pair<String, Int>, List<BibleVerse>> {
+            val root = JSONObject(rawJson)
+            val booksArr = root.optJSONArray("books") ?: return emptyMap()
+            val byNumber = CanonicalBibleCatalog.books.associateBy { it.bookNumber }
+            val result = linkedMapOf<Pair<String, Int>, List<BibleVerse>>()
+            for (b in 0 until booksArr.length()) {
+                val bookObj = booksArr.optJSONObject(b) ?: continue
+                val bookNumber = bookObj.optInt("nr", -1)
+                val bookCode = byNumber[bookNumber]?.usfmCode ?: continue
+                val chaptersArr = bookObj.optJSONArray("chapters") ?: continue
+                for (c in 0 until chaptersArr.length()) {
+                    val chObj = chaptersArr.optJSONObject(c) ?: continue
+                    val chapterNum = chObj.optInt("chapter", -1)
+                    if (chapterNum <= 0) continue
+                    val versesArr = chObj.optJSONArray("verses") ?: continue
+                    val verses = ArrayList<BibleVerse>(versesArr.length())
+                    for (v in 0 until versesArr.length()) {
+                        val vObj = versesArr.optJSONObject(v) ?: continue
+                        val num = vObj.optInt("verse", v + 1)
+                        val text = stripInlineHtml(vObj.optString("text", ""))
+                        if (text.isNotEmpty()) {
+                            verses.add(
+                                BibleVerse(
+                                    id = (chapterNum * 10_000L) + (num * 10L) + v,
+                                    bookCode = bookCode,
+                                    chapter = chapterNum,
+                                    verse = num,
+                                    verseLabel = num.toString(),
+                                    text = text,
+                                    heading = null,
+                                )
+                            )
+                        }
+                    }
+                    if (verses.isNotEmpty()) {
+                        result[bookCode to chapterNum] = verses
+                    }
+                }
+            }
+            return result
+        }
     }
 }
 
@@ -149,6 +205,23 @@ class BollsBibleService(
             val encoded = URLEncoder.encode(slug, "UTF-8")
             val raw = fetchJsonString("$baseUrl/get-text/$encoded/$bookNumber/$chapter/")
             parseBollsChapter(raw, bookCode.uppercase(), chapter)
+        }
+    }
+
+    /**
+     * Downloads the entire translation in a single JSON request
+     * (`/static/translations/{SLUG}.json`) so every chapter is stored locally once.
+     */
+    suspend fun fetchFullBible(
+        slug: String,
+    ): Result<Map<Pair<String, Int>, List<BibleVerse>>> = withContext(Dispatchers.IO) {
+        runCatching {
+            val encoded = URLEncoder.encode(slug, "UTF-8")
+            val raw = fetchJsonString(
+                "$baseUrl/static/translations/$encoded.json",
+                readTimeoutMs = FULL_BIBLE_READ_TIMEOUT_MS,
+            )
+            parseBollsFullBible(raw)
         }
     }
 
@@ -262,14 +335,51 @@ class BollsBibleService(
             }
             return results
         }
+
+        fun parseBollsFullBible(rawJson: String): Map<Pair<String, Int>, List<BibleVerse>> {
+            val arr = JSONArray(rawJson)
+            val byNumber = CanonicalBibleCatalog.books.associateBy { it.bookNumber }
+            val grouped = linkedMapOf<Pair<String, Int>, MutableList<BibleVerse>>()
+            for (i in 0 until arr.length()) {
+                val obj = arr.optJSONObject(i) ?: continue
+                val bookNumber = obj.optInt("book", -1)
+                val bookCode = byNumber[bookNumber]?.usfmCode ?: continue
+                val chapterNum = obj.optInt("chapter", -1)
+                if (chapterNum <= 0) continue
+                val num = obj.optInt("verse", 1)
+                val text = stripInlineHtml(obj.optString("text", ""))
+                if (text.isEmpty()) continue
+                val key = bookCode to chapterNum
+                val list = grouped.getOrPut(key) { mutableListOf() }
+                list.add(
+                    BibleVerse(
+                        id = (chapterNum * 10_000L) + (num * 10L) + list.size,
+                        bookCode = bookCode,
+                        chapter = chapterNum,
+                        verse = num,
+                        verseLabel = num.toString(),
+                        text = text,
+                        heading = null,
+                    )
+                )
+            }
+            grouped.values.forEach { list -> list.sortBy { it.verse } }
+            return grouped
+        }
     }
 }
 
-private fun fetchJsonString(urlString: String): String {
+private const val FULL_BIBLE_READ_TIMEOUT_MS = 90_000
+
+private fun fetchJsonString(
+    urlString: String,
+    connectTimeoutMs: Int = 12_000,
+    readTimeoutMs: Int = 18_000,
+): String {
     val conn = (URL(urlString).openConnection() as HttpURLConnection).apply {
         requestMethod = "GET"
-        connectTimeout = 12_000
-        readTimeout = 18_000
+        connectTimeout = connectTimeoutMs
+        readTimeout = readTimeoutMs
         setRequestProperty("Accept", "application/json")
     }
     try {

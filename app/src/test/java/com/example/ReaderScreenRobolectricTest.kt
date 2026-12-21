@@ -31,9 +31,12 @@ import com.example.data.user.UserPreferencesRepository
 import com.example.ui.TikBibleViewModel
 import com.example.ui.cloud.CloudSyncSnapshot
 import com.example.ui.cloud.CloudUiState
+import com.example.ui.screens.FocusBackgrounds
 import com.example.ui.screens.ReaderScreen
 import com.example.ui.screens.SettingsScreen
+import com.example.ui.theme.ReaderFontStyle
 import com.example.ui.theme.TikBibleTheme
+import com.example.ui.util.VerseImageExporter
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -73,8 +76,8 @@ class ReaderScreenRobolectricTest {
             Triple("2JN", 1, 13),
             Triple("3JN", 1, 14),
         )
-        listOf(TranslationInfo.ID_AMH_1954, TranslationInfo.ID_AMH_NASV).forEach { translationId ->
-            val prefix = if (translationId == TranslationInfo.ID_AMH_1954) "1954" else "NASV"
+        listOf(TranslationInfo.ID_AMH_1954).forEach { translationId ->
+            val prefix = "1954"
             chapters.forEach { (book, chapter, verseCount) ->
                 val verses = (1..verseCount).map { v ->
                     BibleVerse(
@@ -186,7 +189,7 @@ class ReaderScreenRobolectricTest {
         composeRule.onNodeWithTag("verse_action_save_button").assertDoesNotExist()
         composeRule.onNodeWithTag("verse_action_copy_button").assertDoesNotExist()
 
-        // Genuine hold / long press on verse text opens Save verse / Copy / Other translation sheet
+        // Genuine hold / long press on verse text opens Save verse / Copy / Save image sheet
         composeRule.onNodeWithTag("reel_verse_card_0", useUnmergedTree = true).performTouchInput {
             longClick()
         }
@@ -194,18 +197,8 @@ class ReaderScreenRobolectricTest {
 
         composeRule.onNodeWithTag("verse_action_save_button").assertIsDisplayed()
         composeRule.onNodeWithTag("verse_action_copy_button").assertIsDisplayed()
-        composeRule.onNodeWithTag("verse_action_other_translations_button").assertIsDisplayed()
-
-        // Open Other translations comparison and verify NASV card appears alongside 1954
-        composeRule.onNodeWithTag("verse_action_other_translations_button").performClick()
-        composeRule.waitUntil(timeoutMillis = 5000) {
-            runCatching {
-                composeRule.onNodeWithTag("cross_translation_card_apibible_nasv").fetchSemanticsNode()
-                true
-            }.getOrDefault(false)
-        }
-        composeRule.onNodeWithTag("cross_translation_card_apibible_nasv").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithTag("cross_translation_card_amh_1954").assertDoesNotExist()
+        composeRule.onNodeWithTag("verse_action_save_image_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("verse_action_other_translations_button").assertDoesNotExist()
 
         // Dismiss sheet via Copy and verify visible toolbar back button invokes onBack
         composeRule.onNodeWithTag("verse_action_copy_button").performClick()
@@ -422,7 +415,8 @@ class ReaderScreenRobolectricTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("verse_action_save_button").assertIsDisplayed()
         composeRule.onNodeWithTag("verse_action_copy_button").assertIsDisplayed()
-        composeRule.onNodeWithTag("verse_action_other_translations_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("verse_action_save_image_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("verse_action_other_translations_button").assertDoesNotExist()
         vm.setReaderMode(ReaderMode.REEL)
     }
 
@@ -796,37 +790,12 @@ class ReaderScreenRobolectricTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("translation_picker_sheet").assertIsDisplayed()
 
-        // Verify all removed Bibles are absent, and switch from 1954 to NASV directly
+        // Verify NASV and all other removed Bibles are absent, leaving only 1954 Amharic
+        composeRule.onNodeWithTag("translation_option_apibible_nasv").assertDoesNotExist()
         composeRule.onNodeWithTag("translation_option_amh1962_nt").assertDoesNotExist()
         composeRule.onNodeWithTag("translation_option_bsb").assertDoesNotExist()
         composeRule.onNodeWithTag("translation_option_kjv").assertDoesNotExist()
         composeRule.onNodeWithTag("translation_option_web").assertDoesNotExist()
-        composeRule.onNodeWithTag("translation_option_apibible_nasv").performScrollTo().performClick()
-        composeRule.waitUntil(timeoutMillis = 8_000) {
-            composeRule.waitForIdle()
-            val ui = vm.uiState.value
-            ui.settings.selectedTranslationId == TranslationInfo.ID_AMH_NASV &&
-                ui.reader.currentBookCode == "PSA" &&
-                ui.reader.currentChapter == 27 &&
-                !ui.reader.isLoading &&
-                !ui.reader.isUsingFallback &&
-                ui.reader.chapters.firstOrNull()?.translationUsed == TranslationInfo.ID_AMH_NASV
-        }
-        composeRule.onNodeWithTag("nt_only_dialog_title").assertDoesNotExist()
-
-        // Switch back from NASV to 1954 smoothly
-        if (runCatching { composeRule.onNodeWithTag("reader_translation_button").fetchSemanticsNode() }.isFailure) {
-            composeRule.onNodeWithTag("reader_viewport").performTouchInput {
-                repeat(2) {
-                    click(Offset(width * 0.78f, height * 0.22f))
-                    advanceEventTime(120L)
-                }
-            }
-            composeRule.mainClock.advanceTimeBy(400L)
-            composeRule.waitForIdle()
-        }
-        composeRule.onNodeWithTag("reader_translation_button").performClick()
-        composeRule.waitForIdle()
         composeRule.onNodeWithTag("translation_option_amh_1954").performScrollTo().performClick()
 
         composeRule.waitUntil(timeoutMillis = 8_000) {
@@ -866,7 +835,7 @@ class ReaderScreenRobolectricTest {
             }.getOrDefault(false)
         }
 
-        // Open Matthew 1:5 in 1954 Amharic, long-press, open Other translations, and tap Switch to NASV
+        // Open Matthew 1:5 in 1954 Amharic and verify comparison sheet excludes removed NASV
         vm.openChapter("MAT", 1, 5)
         composeRule.waitUntil(timeoutMillis = 8_000) {
             composeRule.waitForIdle()
@@ -881,23 +850,11 @@ class ReaderScreenRobolectricTest {
             longClick()
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("verse_action_other_translations_button").performClick()
-        composeRule.waitUntil(timeoutMillis = 6_000) {
-            runCatching {
-                composeRule.onNodeWithTag("switch_to_translation_apibible_nasv").fetchSemanticsNode()
-                true
-            }.getOrDefault(false)
-        }
-        composeRule.onNodeWithTag("switch_to_translation_apibible_nasv").performScrollTo().performClick()
-        composeRule.waitUntil(timeoutMillis = 8_000) {
-            composeRule.waitForIdle()
-            val ui = vm.uiState.value
-            ui.settings.selectedTranslationId == TranslationInfo.ID_AMH_NASV &&
-                ui.reader.currentBookCode == "MAT" &&
-                ui.reader.currentChapter == 1 &&
-                ui.reader.currentVerse == 5 &&
-                ui.reader.chapters.firstOrNull()?.translationUsed == TranslationInfo.ID_AMH_NASV
-        }
+        composeRule.onNodeWithTag("verse_action_other_translations_button").assertDoesNotExist()
+        composeRule.onNodeWithTag("verse_action_save_image_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("verse_action_copy_button").performClick()
+        composeRule.mainClock.advanceTimeBy(400L)
+        composeRule.waitForIdle()
 
         // Ensure toolbar is visible, open Book Picker, and search for Psalms across all 66 books
         if (runCatching { composeRule.onNodeWithTag("reader_book_picker_button").fetchSemanticsNode() }.isFailure) {
@@ -1106,6 +1063,59 @@ class ReaderScreenRobolectricTest {
         composeRule.onNodeWithTag("settings_offline_account_text").assertIsDisplayed()
         composeRule.onNodeWithTag("settings_sign_in_button").assertIsDisplayed().performClick()
         assertTrue(signInClicked)
+    }
+
+    @Test
+    fun `appearance sheet updates reader font style and verse image exporter renders 1080x1920 bitmap`() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val vm = TikBibleViewModel(app)
+        composeRule.mainClock.autoAdvance = true
+
+        composeRule.setContent {
+            val state = vm.uiState.collectAsStateWithLifecycle().value
+            TikBibleTheme(darkTheme = state.settings.readerTheme == ReaderTheme.DARK) {
+                ReaderScreen(
+                    state = state,
+                    viewModel = vm,
+                    onDoneBackHome = {},
+                )
+            }
+        }
+
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.waitForIdle()
+            vm.uiState.value.isReady && !vm.uiState.value.reader.isLoading
+        }
+
+        composeRule.onNodeWithTag("reader_appearance_button").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("font_style_chip_noto_serif").performScrollTo().assertIsDisplayed().performClick()
+        composeRule.waitUntil(timeoutMillis = 8_000) {
+            composeRule.waitForIdle()
+            vm.uiState.value.settings.readerFontStyle == ReaderFontStyle.NOTO_SERIF.key
+        }
+        composeRule.onNodeWithTag("font_style_chip_abyssinica").performScrollTo().assertIsDisplayed().performClick()
+        composeRule.waitUntil(timeoutMillis = 8_000) {
+            composeRule.waitForIdle()
+            vm.uiState.value.settings.readerFontStyle == ReaderFontStyle.ABYSSINICA.key
+        }
+
+        val bitmap = VerseImageExporter.renderVerseBitmap(
+            context = app,
+            referenceText = "የማቴዎስ ወንጌል 1:1",
+            verseNumber = "1",
+            verseText = "የዳዊት ልጅ የአብርሃም ልጅ የኢየሱስ ክርስቶስ ትውልድ መጽሐፍ።",
+            palette = FocusBackgrounds.forVerse("MAT", 1, 0),
+            readerTheme = ReaderTheme.DARK,
+            fontStyle = ReaderFontStyle.ABYSSINICA,
+            translationLabel = "1954",
+        )
+        try {
+            assertEquals(1080, bitmap.width)
+            assertEquals(1920, bitmap.height)
+        } finally {
+            bitmap.recycle()
+        }
     }
 }
 

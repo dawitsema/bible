@@ -201,7 +201,7 @@
     <string name="tooltip_guide_next">Next</string>
     <string name="tooltip_guide_finish">Start Reading</string>
     <string name="tooltip_guide_1_title">All 66 Books &amp; Translations</string>
-    <string name="tooltip_guide_1_body">Tap the book title above to jump to any book and chapter, or tap the translation badge (1954 / NASV) to switch Amharic Bibles anytime.</string>
+    <string name="tooltip_guide_1_body">Tap the book title above to jump to any book and chapter in the 1954 Amharic Bible.</string>
     <string name="tooltip_guide_2_title">Short Swipe to Read</string>
     <string name="tooltip_guide_2_body">Swipe up or down gently to move verse by verse, or switch to Chapter List. Double-tap the upper-right area to show or hide controls.</string>
     <string name="tooltip_guide_3_title">Hold Any Verse for Study Tools</string>
@@ -241,17 +241,17 @@
     <string name="plan_choose_books_action">Choose books</string>
 
     <!-- Amharic Bible Sources -->
-    <string name="online_bibles_title">Amharic Bibles (Pinned)</string>
-    <string name="online_bibles_subtitle">Two pinned 66-book Amharic translations: 1954 Amharic Bible (free open sources) and NASV (Firebase App Check proxy). Chapters cache offline as you read.</string>
-    <string name="online_bibles_button">Manage 1954 &amp; NASV Sources</string>
+    <string name="online_bibles_title">1954 Amharic Bible</string>
+    <string name="online_bibles_subtitle">Full 66-book 1954 Amharic Bible (1,189 chapters) is packed inside the app and ready to read offline with no internet required.</string>
+    <string name="online_bibles_button">Manage 1954 Amharic Source</string>
     <string name="online_bibles_more_chip">Sources</string>
     <string name="online_bibles_refresh">Refresh</string>
-    <string name="online_bibles_search_hint">Search Amharic Bibles…</string>
-    <string name="online_bibles_api_connected">NASV • Firebase Protected (App Check, no key in app)</string>
-    <string name="online_bibles_api_quota">NASV Proxy: %1$d / %2$d reqs this month • Chapters cached offline</string>
-    <string name="online_bibles_api_limit_reached">Monthly NASV limit reached (%1$d/%1$d) — cached NASV chapters &amp; 1954 remain available.</string>
-    <string name="online_bibles_api_missing_key">Firebase NASV proxy is not initialized yet. Deploy the Cloud Functions backend to enable live NASV chapters; 1954 Amharic works anytime.</string>
-    <string name="online_bibles_source_api">Firebase Proxy</string>
+    <string name="online_bibles_search_hint">Search 1954 Amharic Bible…</string>
+    <string name="online_bibles_api_connected">1954 Amharic • Free open sources</string>
+    <string name="online_bibles_api_quota">%1$d / %2$d cached offline</string>
+    <string name="online_bibles_api_limit_reached">Rate limit reached — cached chapters remain available.</string>
+    <string name="online_bibles_api_missing_key">Connect to the internet to fetch chapters for offline reading.</string>
+    <string name="online_bibles_source_api">Online</string>
     <string name="online_bibles_source_open">Open License</string>
     <string name="online_bibles_source_getbible">GetBible</string>
     <string name="online_bibles_source_bolls">Bolls Life</string>
@@ -261,8 +261,8 @@
     <string name="online_bibles_added">Pinned</string>
     <string name="online_bibles_remove">Clear cache</string>
     <string name="online_bibles_books_count">%1$d books</string>
-    <string name="online_bibles_empty">No Amharic Bibles available right now.</string>
-    <string name="online_bibles_loading">Checking 1954 &amp; NASV sources…</string>
+    <string name="online_bibles_empty">1954 Amharic Bible is unavailable right now.</string>
+    <string name="online_bibles_loading">Checking 1954 Amharic sources…</string>
     <string name="online_bibles_offline_hint">Offline: previously opened chapters remain available to read.</string>
     <string name="online_bibles_chapter_offline_error">Could not load %1$s chapter offline. Connect to the internet once to cache it for offline reading.</string>
     <string name="online_bibles_added_toast">%1$s selected</string>
@@ -278,4 +278,10 @@
     <string name="online_bibles_download_complete_toast">%1$s downloaded for offline reading</string>
     <string name="online_bibles_download_rate_limited">Paused by API.Bible rate limit — saved chapters are kept. Tap Resume shortly.</string>
     <string name="online_bibles_download_cache_stats">%1$d from cache • %2$d live fetches</string>
+    <string name="reader_font_style">Font style</string>
+    <string name="reader_save_image">Save image to gallery</string>
+    <string name="reader_saving_image">Saving image…</string>
+    <string name="reader_image_saved">Saved to gallery (Pictures/Tik-Bible)</string>
+    <string name="reader_image_save_failed">Could not save image. Please try again.</string>
+    <string name="reader_storage_permission_needed">Storage permission is needed to save images on this Android version.</string>
 </resources>

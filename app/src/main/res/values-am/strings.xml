@@ -201,7 +201,7 @@
     <string name="tooltip_guide_next">ቀጥል</string>
     <string name="tooltip_guide_finish">ንባብ ጀምር</string>
     <string name="tooltip_guide_1_title">66ቱ መጻሕፍት እና ትርጉሞች</string>
-    <string name="tooltip_guide_1_body">ማንኛውንም መጽሐፍና ምዕራፍ ለመክፈት ከላይ ያለውን የመጽሐፍ ስም ይንኩ፤ ወይም ትርጉምን (1954 / NASV) በማንኛውም ጊዜ ይቀይሩ።</string>
+    <string name="tooltip_guide_1_body">በ1954 የአማርኛ መጽሐፍ ቅዱስ ውስጥ ማንኛውንም መጽሐፍና ምዕራፍ ለመክፈት ከላይ ያለውን የመጽሐፍ ስም ይንኩ።</string>
     <string name="tooltip_guide_2_title">በአጭር መጥረግ ያንብቡ</string>
     <string name="tooltip_guide_2_body">ጥቅስ በጥቅስ ለማለፍ በቀስታ ወደ ላይ ወይም ወደ ታች ይጥረጉ፤ ወይም የምዕራፍ ዝርዝር ይምረጡ። መቆጣጠሪያዎችን ለማሳየት/ለመደበቅ የላይኛውን ቀኝ ሁለት ጊዜ ይንኩ።</string>
     <string name="tooltip_guide_3_title">ለጥናት ጥቅሱን ተጭነው ይያዙ</string>
@@ -241,17 +241,17 @@
     <string name="plan_choose_books_action">መጻሕፍት ምረጥ</string>
 
     <!-- Amharic Bible Sources -->
-    <string name="online_bibles_title">የአማርኛ መጽሐፍ ቅዱስ (የተሰኩ)</string>
-    <string name="online_bibles_subtitle">ሁለት የተሰኩ 66 መጽሐፍት ያላቸው የአማርኛ ትርጉሞች፦ 1954 የአማርኛ መጽሐፍ ቅዱስ (ነፃ ምንጮች) እና NASV (በFirebase App Check የተጠበቀ)። ምዕራፎች ከመስመር ውጭ ይቀመጣሉ።</string>
-    <string name="online_bibles_button">የ1954 እና NASV ምንጮችን አስተዳድር</string>
+    <string name="online_bibles_title">1954 የአማርኛ መጽሐፍ ቅዱስ</string>
+    <string name="online_bibles_subtitle">ባለ 66 መጽሐፍ 1954 የአማርኛ መጽሐፍ ቅዱስ (1,189 ምዕራፎች) በመተግበሪያው ውስጥ ተካትቶ ያለ ኢንተርኔት ለማንበብ ዝግጁ ነው።</string>
+    <string name="online_bibles_button">የ1954 የአማርኛ ምንጭን አስተዳድር</string>
     <string name="online_bibles_more_chip">ምንጮች</string>
     <string name="online_bibles_refresh">አድስ</string>
-    <string name="online_bibles_search_hint">የአማርኛ መጽሐፍ ቅዱስ ፈልግ…</string>
-    <string name="online_bibles_api_connected">NASV • በFirebase የተጠበቀ (App Check፣ ቁልፍ በመተግበሪያው ውስጥ የለም)</string>
-    <string name="online_bibles_api_quota">የNASV ፕሮክሲ፦ በዚህ ወር %1$d / %2$d ጥያቄዎች • ምዕራፎች ከመስመር ውጭ ይቀመጣሉ</string>
-    <string name="online_bibles_api_limit_reached">ወርሃዊ የNASV ገደብ ተደርሷል (%1$d/%1$d) — የተቀመጡ የNASV ምዕራፎች እና 1954 ይሰራሉ።</string>
-    <string name="online_bibles_api_missing_key">የFirebase NASV ፕሮክሲ ገና አልተዘጋጀም። NASVን በቀጥታ ለመጠቀም Cloud Functionsን ያሰማሩ፤ 1954 አማርኛ ሁልጊዜ ይሰራል።</string>
-    <string name="online_bibles_source_api">Firebase ፕሮክሲ</string>
+    <string name="online_bibles_search_hint">1954 የአማርኛ መጽሐፍ ቅዱስ ፈልግ…</string>
+    <string name="online_bibles_api_connected">1954 አማርኛ • ነፃ ክፍት ምንጮች</string>
+    <string name="online_bibles_api_quota">%1$d / %2$d ከመስመር ውጭ ተቀምጠዋል</string>
+    <string name="online_bibles_api_limit_reached">ገደብ ተደርሷል — የተቀመጡ ምዕራፎች ይሰራሉ።</string>
+    <string name="online_bibles_api_missing_key">ምዕራፎችን ከመስመር ውጭ ለማስቀመጥ ከበይነመረብ ጋር ይገናኙ።</string>
+    <string name="online_bibles_source_api">ኦንላይን</string>
     <string name="online_bibles_source_open">ክፍት ፈቃድ</string>
     <string name="online_bibles_source_getbible">GetBible</string>
     <string name="online_bibles_source_bolls">Bolls Life</string>
@@ -261,8 +261,8 @@
     <string name="online_bibles_added">የተሰካ</string>
     <string name="online_bibles_remove">መሸጎጫ አጽዳ</string>
     <string name="online_bibles_books_count">%1$d መጻሕፍት</string>
-    <string name="online_bibles_empty">ምንም የአማርኛ መጽሐፍ ቅዱስ አልተገኘም።</string>
-    <string name="online_bibles_loading">የ1954 እና NASV ምንጮችን በመፈተሽ ላይ…</string>
+    <string name="online_bibles_empty">1954 የአማርኛ መጽሐፍ ቅዱስ አሁን አልተገኘም።</string>
+    <string name="online_bibles_loading">የ1954 የአማርኛ ምንጮችን በመፈተሽ ላይ…</string>
     <string name="online_bibles_offline_hint">ከመስመር ውጭ፦ ቀደም ሲል የተከፈቱ ምዕራፎች መነበብ ይችላሉ።</string>
     <string name="online_bibles_chapter_offline_error">የ%1$s ምዕራፍን ከመስመር ውጭ መክፈት አልተቻለም። አንድ ጊዜ ከበይነመረብ ጋር ተገናኝተው ይክፈቱት።</string>
     <string name="online_bibles_added_toast">%1$s ተመርጧል</string>
@@ -278,4 +278,10 @@
     <string name="online_bibles_download_complete_toast">%1$s ከመስመር ውጭ ለማንበብ ወርዷል</string>
     <string name="online_bibles_download_rate_limited">በAPI.Bible ገደብ ምክንያት ቆሟል — የወረዱ ምዕራፎች ተቀምጠዋል። ትንሽ ቆይተው ቀጥልን ይንኩ።</string>
     <string name="online_bibles_download_cache_stats">%1$d ከመሸጎጫ • %2$d ቀጥታ ጥያቄ</string>
+    <string name="reader_font_style">የፊደል ዓይነት</string>
+    <string name="reader_save_image">ምስሉን ወደ ጋለሪ አስቀምጥ</string>
+    <string name="reader_saving_image">ምስል በማስቀመጥ ላይ…</string>
+    <string name="reader_image_saved">በጋለሪ ውስጥ ተቀምጧል (Pictures/Tik-Bible)</string>
+    <string name="reader_image_save_failed">ምስሉን ማስቀመጥ አልተቻለም። እባክዎ እንደገና ይሞክሩ።</string>
+    <string name="reader_storage_permission_needed">በዚህ የAndroid ስሪት ምስሉን ለማስቀመጥ የማከማቻ ፈቃድ ያስፈልጋል።</string>
 </resources>
