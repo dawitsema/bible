@@ -1,0 +1,272 @@
+<resources>
+    <string name="app_name">Tik-Bible</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">መነሻ</string>
+    <string name="nav_reader">ንባብ</string>
+    <string name="nav_progress">እድገት</string>
+    <string name="nav_settings">ቅንብሮች</string>
+
+    <!-- Notifications & Channels -->
+    <string name="channel_blocking_name">የመተግበሪያ መቆለፊያ ጥበቃ</string>
+    <string name="channel_blocking_desc">የዛሬው የመጽሐፍ ቅዱስ ንባብ እስኪጠናቀቅ የተመረጡ ማኅበራዊ መተግበሪያዎችን ይዘጋል።</string>
+    <string name="notif_blocking_active_title">Tik-Bible ጥበቃ ንቁ ነው</string>
+    <string name="notif_blocking_active_body">የዛሬው ንባብ ሲጠናቀቅ ማኅበራዊ መተግበሪያዎች ይከፈታሉ።</string>
+    <string name="channel_reminder_name">ዕለታዊ የንባብ ማስታወሻ</string>
+    <string name="notif_reminder_title">የዛሬውን ቃል የማንበቢያ ጊዜ ነው</string>
+    <string name="notif_reminder_body">ማኅበራዊ መተግበሪያዎችን ለመክፈት የዛሬውን ንባብ ያጠናቅቁ።</string>
+
+    <!-- Overlay -->
+    <string name="overlay_default_title">ማኅበራዊ መተግበሪያ ተዘግቷል</string>
+    <string name="overlay_app_paused_format">%1$s ለጊዜው ቆሟል</string>
+    <string name="overlay_subtitle">መተግበሪያዎችዎን ለመክፈት በመጀመሪያ የዛሬውን የመጽሐፍ ቅዱስ ክፍል ያንብቡ።</string>
+    <string name="overlay_todays_passage_format">የዛሬው ክፍል፦ %1$s</string>
+    <string name="overlay_read_todays_passage">የዛሬውን ክፍል አንብብ</string>
+    <string name="overlay_return_home">ወደ መነሻ ተመለስ</string>
+
+    <!-- Onboarding -->
+    <string name="onb_get_started">ጀምር</string>
+    <string name="onb_skip_setup">ማዋቀሩን ዝለል — መጽሐፍ ቅዱስን ክፈት</string>
+    <string name="onb_step_language">ቋንቋ ይምረጡ</string>
+    <string name="onb_step_translation">የመጽሐፍ ቅዱስ ትርጉም ይምረጡ</string>
+    <string name="onb_step_goal_plan">ዕለታዊ ግብ እና የንባብ እቅድ</string>
+    <string name="onb_step_schedule">ዕለታዊ ዳግም መቆለፊያ እና ማስታወሻ</string>
+    <string name="onb_step_permissions">አስፈላጊ ፈቃዶች</string>
+    <string name="onb_step_apps">የሚዘጉ መተግበሪያዎችን ይምረጡ</string>
+    <string name="onb_next">ቀጥል</string>
+    <string name="onb_back">ተመለስ</string>
+    <string name="onb_finish">ማዋቀሩን ጨርስ</string>
+    <string name="onb_daily_goal_label">በቀን የሚነበቡ ምዕራፎች</string>
+    <string name="onb_plan_label">የንባብ እቅድ</string>
+    <string name="onb_reset_time_label">ዕለታዊ ዳግም መቆለፊያ ሰዓት</string>
+    <string name="onb_reset_time_desc">በየቀኑ በዚህ ሰዓት መተግበሪያዎች በራስ-ሰር ይቆለፋሉ።</string>
+    <string name="onb_reminder_time_label">ዕለታዊ የማስታወሻ ሰዓት</string>
+    <string name="onb_reminder_toggle">ዕለታዊ ማስታወሻን አንቃ</string>
+    <string name="onb_perm_usage_title">የአጠቃቀም መረጃ ፈቃድ</string>
+    <string name="onb_perm_usage_desc">የተዘጋ ማኅበራዊ መተግበሪያ ሲከፈት ለማወቅ ብቻ ያገለግላል። ምንም መረጃ ከስልክዎ አይወጣም።</string>
+    <string name="onb_perm_overlay_title">በሌሎች መተግበሪያዎች ላይ ማሳየት</string>
+    <string name="onb_perm_overlay_desc">የተዘጋ መተግበሪያ ሲከፈት «የዛሬውን ክፍል አንብብ» የሚለውን መስኮት ለማሳየት ያስችላል።</string>
+    <string name="onb_perm_notif_title">ማሳወቂያዎች</string>
+    <string name="onb_perm_notif_desc">ዕለታዊ የንባብ ማስታወሻ እና የጥበቃ ሁኔታን ለማሳየት ያገለግላል።</string>
+    <string name="onb_perm_battery_title">ያልተገደበ የባትሪ ኃይል (የሚመከር)</string>
+    <string name="onb_perm_battery_desc">አንድሮይድ በሌሊት የመቆለፊያ አገልግሎቱን እንዳያቆመው ይረዳል።</string>
+    <string name="onb_grant">ፍቀድ</string>
+    <string name="onb_granted">ተፈቅዷል</string>
+    <string name="onb_open_settings">ቅንብሮችን ክፈት</string>
+    <string name="onb_apps_desc">ማኅበራዊ መተግበሪያዎች አስቀድመው ተመርጠዋል። ለሥራ ወይም ለጥሪ የሚያስፈልጉትን ያንሱ። ስልክ እና ቅንብሮች በፍጹም አይዘጉም።</string>
+
+    <!-- Home -->
+    <string name="home_locked_title">ማኅበራዊ መተግበሪያዎች ተዘግተዋል</string>
+    <string name="home_unlocked_title">ለዛሬ ተከፍተዋል</string>
+    <string name="home_paused_title">መቆለፊያው ለጊዜው ቆሟል</string>
+    <string name="home_locked_desc">%1$d የተመረጡ መተግበሪያዎችን ለመክፈት የዛሬውን ንባብ ያጠናቅቁ።</string>
+    <string name="home_unlocked_desc">ጎሽ! መተግበሪያዎች በ%1$s እንደገና ይቆለፋሉ።</string>
+    <string name="home_todays_passage">የዛሬው ክፍል</string>
+    <string name="home_read_now">የዛሬውን ክፍል አንብብ</string>
+    <string name="home_read_again">እንደገና አንብብ</string>
+    <string name="home_resume_reading">ያቆሙበትን ቀጥል</string>
+    <string name="home_streak_days">ተከታታይ %1$d ቀናት</string>
+    <string name="home_chapters_goal">%1$d ምዕራፎች</string>
+    <string name="home_fallback_notice">የብሉይ ኪዳን ምዕራፎች በእንግሊዝኛ መጽሐፍ ቅዱስ እየታዩ ነው (የተመረጠው ትርጉም ሐዲስ ኪዳንን ብቻ ይዟል)።</string>
+    <string name="recovery_title">ትኩረትን ለመጠበቅ ፈቃዶች ያስፈልጋሉ</string>
+    <string name="recovery_desc">አስፈላጊ ፈቃድ ጠፍቷል። መቆለፊያው በትክክል እንዲሠራ የአጠቃቀም እና በሌሎች ላይ የማሳየት ፈቃዶችን ይመልሱ።</string>
+    <string name="recovery_action">ፈቃዶችን አስተካክል</string>
+
+    <!-- Reader -->
+    <string name="reader_done">ጨርሻለሁ</string>
+    <string name="reader_scroll_hint">እስከ መጨረሻው ያንብቡ (%1$d ሰከንድ ቀርቷል)</string>
+    <string name="reader_timer_hint">ማንበብዎን ይቀጥሉ (%1$d ሰከንድ ቀርቷል)</string>
+    <string name="reader_ready_hint">የዛሬውን ግብ ለማጠናቀቅ ዝግጁ ነው</string>
+    <string name="reader_search_hint">ጥቅሶችን ከመስመር ውጭ ይፈልጉ…</string>
+    <string name="reader_bookmark_added">ዕልባት ተቀምጧል</string>
+    <string name="reader_bookmark_removed">ዕልባት ተወግዷል</string>
+    <string name="reader_save_verse">ጥቅስን አስቀምጥ</string>
+    <string name="reader_unsave_verse">የተቀመጠ ጥቅስን አንሳ</string>
+    <string name="reader_copy_verse">ቅዳ</string>
+    <string name="reader_copied">ጥቅሱ ተቀድቷል</string>
+    <string name="reader_other_translation">ሌላ ትርጉም</string>
+    <string name="reader_study_with_gemini">ጥቅሱን ከGemini ጋር አጥና</string>
+    <string name="verse_study_title">የጥቅስ ጥናት ከGemini ጋር</string>
+    <string name="verse_study_close">የጥቅስ ጥናትን ዝጋ</string>
+    <string name="verse_study_scope_note">በ%1$s (ምዕራፍ %2$d) ላይ ብቻ ያተኮረ — ታሪካዊ አግባብ፣ በምዕራፉ ውስጥ ያለው ትርጉም እና ግንዛቤ።</string>
+    <string name="verse_study_chip_historical">ታሪካዊ አግባብ</string>
+    <string name="verse_study_chip_chapter">በምዕራፉ ያለው ትርጉም</string>
+    <string name="verse_study_chip_understand">እንዴት እንደሚረዱት</string>
+    <string name="verse_study_prompt_historical">የ%1$s ታሪካዊ እና ባሕላዊ አግባብ ምንድን ነው?</string>
+    <string name="verse_study_prompt_chapter">በ%2$s ምዕራፍ %3$d አውድ ውስጥ %1$s ምን ማለት ነው?</string>
+    <string name="verse_study_prompt_understand">አንባቢው %1$sን እንዴት ሊረዳውና ሊተገብረው ይገባል?</string>
+    <string name="verse_study_thinking">የጥቅሱን አውድ በማጥናት ላይ…</string>
+    <string name="verse_study_retry">እንደገና ሞክር</string>
+    <string name="verse_study_input_hint">ስለ %1$s ይጠይቁ…</string>
+    <string name="verse_study_send">ጥያቄ ላክ</string>
+    <string name="verse_study_quota_remaining">ዛሬ %1$d / %2$d ቀርቷል</string>
+    <string name="verse_study_limit_title">የዕለቱ የጥናት ገደብ ተደርሷል (%1$d/%1$d)</string>
+    <string name="verse_study_limit_body">ለዛሬ የተፈቀዱትን %1$d የGemini የጥቅስ ጥናት መልዕክቶች ተጠቅመዋል። በሚቀጥለው ዕለታዊ ዳግም ማስጀመሪያ ሰዓት እንደገና ይታደሳል።</string>
+    <string name="verse_study_limit_input_hint">የዕለቱ ገደብ ተደርሷል — ነገ ይታደሳል</string>
+    <string name="reader_not_in_translation">በዚህ ትርጉም ውስጥ የለም (ሐዲስ ኪዳን ብቻ)</string>
+    <string name="reader_coverage_nt_only">ሐዲስ ኪዳን ብቻ (27 መጻሕፍት)</string>
+    <string name="reader_coverage_ot_nt">ብሉይ እና ሐዲስ ኪዳን (66 መጻሕፍት)</string>
+    <string name="reader_nt_only_title">%1$s ሐዲስ ኪዳን ብቻ ነው</string>
+    <string name="reader_nt_only_body">%1$s %2$d በብሉይ ኪዳን ውስጥ የሚገኝ ሲሆን በ%3$s ውስጥ የለም። ወደ ሐዲስ ኪዳን በአማርኛ መሄድ ወይም ይህን ምዕራፍ በእንግሊዝኛ መቀጠል ይችላሉ።</string>
+    <string name="reader_open_nt_in_translation">ሐዲስ ኪዳንን ክፈት (%1$s)</string>
+    <string name="reader_stay_english_ot">በ%1$s %2$d ላይ ቆይ</string>
+    <string name="reader_fallback_banner_format">ለብሉይ ኪዳን %1$s እየታየ ነው — %2$s ሐዲስ ኪዳን ብቻ ነው</string>
+    <string name="reader_switch_to_nt_chip">ሐዲስ ኪዳን</string>
+    <string name="reader_switch_to_translation">ወደ %1$s ቀይር</string>
+    <string name="reader_search_books_hint">ከ66ቱ መጻሕፍት ፈልግ…</string>
+    <string name="reader_includes_book">%1$sን ይዟል</string>
+    <string name="reader_nt_fallback_hint">ሐዲስ ኪዳን ብቻ • ለብሉይ ኪዳን %1$sን ይጠቀማል</string>
+    <string name="reader_ot_fallback_badge">%1$s</string>
+    <string name="reader_translation_label">የመጽሐፍ ቅዱስ ትርጉም</string>
+    <string name="cd_bible_logo">የTik-Bible አርማ</string>
+    <string name="reader_favorite_saved">በተወደዱ ጥቅሶች ተቀምጧል</string>
+    <string name="reader_highlight_title">ጥቅስን አድምቅ</string>
+    <string name="reader_clear_highlight">ማድመቂያን አጥፋ</string>
+    <string name="reader_theme_light">ብሩህ</string>
+    <string name="reader_theme_sepia">ብራና</string>
+    <string name="reader_theme_dark">ጨለማ</string>
+    <string name="reader_font_size">የፊደል መጠን</string>
+    <string name="reader_swipe_up_hint">ለቀጣዩ ጥቅስ ወደ ላይ ይጥረጉ</string>
+    <string name="reader_mode_reel">የትኩረት ገጽ</string>
+    <string name="reader_mode_list">ዝርዝር</string>
+    <string name="reader_prev_chapter">ቀዳሚ ምዕራፍ</string>
+    <string name="reader_next_chapter">ቀጣይ ምዕራፍ</string>
+    <string name="reader_books_all">ሁሉም</string>
+    <string name="reader_books_ot">ብሉይ ኪዳን</string>
+    <string name="reader_books_nt">ሐዲስ ኪዳን</string>
+    <string name="reader_done_unlock">ጨርሻለሁ — መተግበሪያዎችን ክፈት</string>
+    <string name="celebration_title">የዛሬው ንባብ ተጠናቋል!</string>
+    <string name="celebration_subtitle">የተመረጡ ማኅበራዊ መተግበሪያዎች እስከ %1$s ድረስ ተከፍተዋል።</string>
+    <string name="celebration_streak">ተከታታይ ቀናት፦ %1$d</string>
+    <string name="celebration_done">ወደ መነሻ ተመለስ</string>
+
+    <!-- Progress -->
+    <string name="progress_current_streak">የአሁን ተከታታይ</string>
+    <string name="progress_longest_streak">ረጅሙ ተከታታይ</string>
+    <string name="progress_total_chapters">የተነበቡ ምዕራፎች</string>
+    <string name="progress_this_week">ያለፉት 7 ቀናት</string>
+    <string name="progress_consistency_compact">%1$d%% (%2$d/7 ቀናት)</string>
+    <string name="progress_consistency_title">የንባብ ወጥነት</string>
+    <string name="progress_consistency_7d">ያለፉት 7 ቀናት</string>
+    <string name="progress_consistency_30d">ያለፉት 30 ቀናት</string>
+    <string name="progress_days_of_total">%1$d/%2$d ቀናት</string>
+    <string name="progress_local_only_summary">በዚህ ስልክ ተቀምጧል፦ %1$d ልዩ ምዕራፎች • በዚህ ሳምንት %2$d</string>
+    <string name="progress_recent_readings">የቅርብ ጊዜ ንባቦች</string>
+    <string name="progress_recent_meta">%1$s • %2$d ጊዜ ተነብቧል</string>
+    <string name="progress_monthly_calendar">ወርሃዊ የቀን መቁጠሪያ</string>
+    <string name="progress_bookmarks">የተቀመጡ ጥቅሶች</string>
+    <string name="progress_favorite_badge">ተወዳጅ</string>
+    <string name="progress_no_bookmarks">በማንበብ ጊዜ ጥቅሱን ተጭነው ይያዙ ወይም ገጹን ሁለት ጊዜ ይንኩ እና ያስቀምጡት።</string>
+
+    <!-- Settings -->
+    <string name="settings_general">ንባብ እና ሰዓት</string>
+    <string name="settings_blocking">የመተግበሪያ መቆለፊያ</string>
+    <string name="settings_manage_apps">የተዘጉ መተግበሪያዎችን አስተዳድር</string>
+    <string name="settings_pause_blocking">መቆለፊያውን ለጊዜው አቁም</string>
+    <string name="settings_resume_blocking">መቆለፊያውን አሁን ቀጥል</string>
+    <string name="settings_pause_confirm_title">መቆለፊያውን ለጊዜው ያቁሙ?</string>
+    <string name="settings_pause_confirm_body">በችኮላ እንዳይከፈት ለ1 ሰዓት ከማቆምዎ በፊት %1$d ሰከንድ ይጠብቁ።</string>
+    <string name="settings_pause_confirm_cta">ለ1 ሰዓት አቁም</string>
+    <string name="settings_data">ውሂብ እና ምትኬ</string>
+    <string name="settings_export">ውሂብ አውጣ (JSON)</string>
+    <string name="settings_reset">ሁሉንም ውሂብ አጥፋ</string>
+    <string name="settings_reset_confirm">ሁሉንም የንባብ ታሪክ፣ ዕልባቶች፣ ማድመቂያዎች እና ቅንብሮች ማጥፋት ይፈልጋሉ?</string>
+    <string name="settings_about">ማሳሰቢያዎች እና ፈቃዶች</string>
+    <string name="settings_copyrights">የመጽሐፍ ቅዱስ የቅጂ መብት ማሳሰቢያ</string>
+    <string name="settings_privacy">የግላዊነት ፖሊሲ</string>
+    <string name="settings_mit">ክፍት ምንጭ ፈቃድ (MIT)</string>
+    <string name="settings_support_title">Tik-Bibleን ይደግፉ</string>
+    <string name="settings_support_desc">አማራጭ ውጫዊ ድጋፍ። Tik-Bible ሙሉ በሙሉ ነፃ ነው፤ ድጋፍ ምንም ተጨማሪ ነገር አይከፍትም።</string>
+    <string name="privacy_policy_body">የተቀመጡ ጥቅሶች፣ ማድመቂያዎች፣ የንባብ ታሪክ እና ቅንብሮች በስልክዎ ላይ ብቻ ይቀመጣሉ። Firebase ለGemini የጥቅስ ጥናት መግቢያ እና ለዕለታዊ 15 መልዕክት ገደብ ብቻ ያገለግላል።</string>
+    <string name="mit_license_body">የTik-Bible መተግበሪያ ኮድ በMIT ፈቃድ የቀረበ ነው። የመጽሐፍ ቅዱስ ትርጉሞች በየራሳቸው የቅጂ መብት እና የሕዝብ ንብረት ውሎች ይገዛሉ።</string>
+
+    <!-- Account & Cloud Sync -->
+    <string name="auth_title">ወደ Tik-Bible ይግቡ</string>
+    <string name="auth_subtitle">የGemini የጥቅስ ጥናትን (በቀን 15 መልዕክቶች) ለመጠቀም በGoogle መለያዎ ይግቡ።</string>
+    <string name="auth_sign_in_google">በGoogle ይግቡ</string>
+    <string name="auth_signing_in">በመግባት ላይ…</string>
+    <string name="auth_offline_note">መጽሐፍ ቅዱስ፣ የተቀመጡ ጥቅሶች፣ ማድመቂያዎች እና ታሪክ በስልክዎ ላይ ብቻ ይቀመጣሉ። Firebase የዕለቱን የAI ጥናት ቁጥር ብቻ ያስቀምጣል።</string>
+    <string name="settings_account">መለያ እና ግላዊነት</string>
+    <string name="settings_signed_in_as">የገቡበት መለያ፦ %1$s</string>
+    <string name="settings_sync_status_synced">ዝቅተኛ ውሂብ ሁኔታ ዝግጁ ነው (የተቀመጡ ጥቅሶች በስልክዎ ላይ ይቀራሉ)</string>
+    <string name="settings_sync_status_minimal">ዝቅተኛ የFirebase ሁኔታ • የዕለቱ የAI ኮታ፦ %1$d/%2$d ጥቅም ላይ ውሏል</string>
+    <string name="settings_sync_status_syncing">የዕለቱን የAI ኮታ በማረጋገጥ ላይ…</string>
+    <string name="settings_sync_now">ኮታ አመሳስል</string>
+    <string name="settings_sign_out">ውጣ</string>
+    <string name="settings_offline_mode_desc">ከመስመር ውጭ እያነበቡ ነው። መጻሕፍት፣ የተቀመጡ ጥቅሶች፣ ማድመቂያዎች እና እድገትዎ በስልክዎ ላይ ብቻ ይቀመጣሉ። በGoogle መግባት የሚያስፈልገው ለGemini የጥቅስ ጥናት ብቻ ነው።</string>
+
+    <!-- First-Time Reader Tooltip Guide -->
+    <string name="tooltip_guide_step_badge">%1$d ከ %2$d</string>
+    <string name="tooltip_guide_skip">ዝለል</string>
+    <string name="tooltip_guide_next">ቀጥል</string>
+    <string name="tooltip_guide_finish">ንባብ ጀምር</string>
+    <string name="tooltip_guide_1_title">66ቱ መጻሕፍት እና ትርጉሞች</string>
+    <string name="tooltip_guide_1_body">ማንኛውንም መጽሐፍና ምዕራፍ ለመክፈት ከላይ ያለውን የመጽሐፍ ስም ይንኩ፤ ወይም ትርጉምን (1954 / NASV) በማንኛውም ጊዜ ይቀይሩ።</string>
+    <string name="tooltip_guide_2_title">በአጭር መጥረግ ያንብቡ</string>
+    <string name="tooltip_guide_2_body">ጥቅስ በጥቅስ ለማለፍ በቀስታ ወደ ላይ ወይም ወደ ታች ይጥረጉ፤ ወይም የምዕራፍ ዝርዝር ይምረጡ። መቆጣጠሪያዎችን ለማሳየት/ለመደበቅ የላይኛውን ቀኝ ሁለት ጊዜ ይንኩ።</string>
+    <string name="tooltip_guide_3_title">ለጥናት ጥቅሱን ተጭነው ይያዙ</string>
+    <string name="tooltip_guide_3_body">ጥቅስን ለማስቀመጥ፣ ለማድመቅ፣ ትርጉሞችን ለማነጻጸር ወይም Geminiን ለመጠየቅ ጥቅሱን ተጭነው ይያዙ (በGoogle መግባት የሚያስፈልገው ለAI ጥናት ብቻ ነው)።</string>
+
+    <!-- Optional Sign-In & AI Gate -->
+    <string name="auth_skip_offline">ዝለል — ከመስመር ውጭ ቀጥል</string>
+    <string name="ai_signin_title">ለGemini የጥቅስ ጥናት ይግቡ</string>
+    <string name="ai_signin_body">መጽሐፍ ቅዱስን ማንበብ፣ መፈለግ፣ ጥቅሶችን ማስቀመጥ እና እድገት መከታተል ያለ መለያ ይሠራሉ። የGemini የጥቅስ ጥናትን (በቀን 15 መልዕክቶች) ለመጠቀም በGoogle ይግቡ።</string>
+    <string name="ai_signin_cta">በGoogle ይግቡ</string>
+    <string name="ai_signin_skip">ከመስመር ውጭ ማንበብ ቀጥል</string>
+    <string name="ai_offline_error">ከመስመር ውጭ ይመስላሉ። ጥቅሱን ከGemini ጋር ለማጥናት ከበይነመረብ ጋር ይገናኙ — ሁሉም መጻሕፍት እና የተቀመጡ ጥቅሶች ከመስመር ውጭ ይሠራሉ።</string>
+
+    <!-- Custom Reading Planner -->
+    <string name="plan_customize">ዕቅድ አስተካክል</string>
+    <string name="plan_picker_title">ብጁ የንባብ ዕቅድ</string>
+    <string name="plan_picker_subtitle">ምድብ፣ አንድ መጽሐፍ ወይም ብጁ መጻሕፍትን ይምረጡና በቀን የሚያነቧቸውን ምዕራፎች ይወስኑ። በስልክዎ ላይ ብቻ ይቀመጣል።</string>
+    <string name="plan_daily_chapters_range">በቀን የሚነበቡ ምዕራፎች (1–10)</string>
+    <string name="plan_decrease_chapters">የዕለት ምዕራፎችን ቀንስ</string>
+    <string name="plan_increase_chapters">የዕለት ምዕራፎችን ጨምር</string>
+    <string name="plan_chapters_estimate">%1$d ምዕራፎች • ~%2$d ቀናት</string>
+    <string name="plan_single_book_hint">ከምዕራፍ 1 እስከ መጨረሻ የሚያነቡትን አንድ መጽሐፍ ይንኩ።</string>
+    <string name="plan_custom_books_hint">በዕቅድዎ ውስጥ የሚካተቱ መጻሕፍትን ይምረጡ።</string>
+    <string name="plan_selected_books_count">%1$d መጻሕፍት ተመርጠዋል</string>
+    <string name="plan_search_books_hint">መጻሕፍትን ፈልግ…</string>
+    <string name="plan_quick_gospels">+ ወንጌላት</string>
+    <string name="plan_quick_paul">+ የጳውሎስ መልእክቶች</string>
+    <string name="plan_quick_general">+ አጠቃላይ መልእክቶች</string>
+    <string name="plan_quick_nt">+ ሐዲስ ኪዳን</string>
+    <string name="plan_quick_psalms_proverbs">+ መዝሙርና ምሳሌ</string>
+    <string name="plan_quick_clear">አጽዳ</string>
+    <string name="plan_empty_selection_warning">ዕቅድዎን ለማስቀመጥ ቢያንስ አንድ መጽሐፍ ይምረጡ።</string>
+    <string name="plan_save_apply">ዕቅዱን አስቀምጥ</string>
+    <string name="plan_summary_format">በቀን %1$d ምዕ • ጠቅላላ %2$d ምዕ • ~%3$d ቀናት</string>
+    <string name="plan_progress_format">%1$d / %2$d ምዕራፎች</string>
+    <string name="plan_book_chapters">%1$d ምዕ</string>
+    <string name="plan_choose_books_action">መጻሕፍት ምረጥ</string>
+
+    <!-- Amharic Bible Sources -->
+    <string name="online_bibles_title">የአማርኛ መጽሐፍ ቅዱስ (የተሰኩ)</string>
+    <string name="online_bibles_subtitle">ሁለት የተሰኩ 66 መጽሐፍት ያላቸው የአማርኛ ትርጉሞች፦ 1954 የአማርኛ መጽሐፍ ቅዱስ (ነፃ ምንጮች) እና NASV (በFirebase App Check የተጠበቀ)። ምዕራፎች ከመስመር ውጭ ይቀመጣሉ።</string>
+    <string name="online_bibles_button">የ1954 እና NASV ምንጮችን አስተዳድር</string>
+    <string name="online_bibles_more_chip">ምንጮች</string>
+    <string name="online_bibles_refresh">አድስ</string>
+    <string name="online_bibles_search_hint">የአማርኛ መጽሐፍ ቅዱስ ፈልግ…</string>
+    <string name="online_bibles_api_connected">NASV • በFirebase የተጠበቀ (App Check፣ ቁልፍ በመተግበሪያው ውስጥ የለም)</string>
+    <string name="online_bibles_api_quota">የNASV ፕሮክሲ፦ በዚህ ወር %1$d / %2$d ጥያቄዎች • ምዕራፎች ከመስመር ውጭ ይቀመጣሉ</string>
+    <string name="online_bibles_api_limit_reached">ወርሃዊ የNASV ገደብ ተደርሷል (%1$d/%1$d) — የተቀመጡ የNASV ምዕራፎች እና 1954 ይሰራሉ።</string>
+    <string name="online_bibles_api_missing_key">የFirebase NASV ፕሮክሲ ገና አልተዘጋጀም። NASVን በቀጥታ ለመጠቀም Cloud Functionsን ያሰማሩ፤ 1954 አማርኛ ሁልጊዜ ይሰራል።</string>
+    <string name="online_bibles_source_api">Firebase ፕሮክሲ</string>
+    <string name="online_bibles_source_open">ክፍት ፈቃድ</string>
+    <string name="online_bibles_source_getbible">GetBible</string>
+    <string name="online_bibles_source_bolls">Bolls Life</string>
+    <string name="online_bibles_source_bundled">ከመስመር ውጭ አብሮ የተካተተ</string>
+    <string name="online_bibles_pinned_badge">የተሰካ</string>
+    <string name="online_bibles_add">ምረጥ</string>
+    <string name="online_bibles_added">የተሰካ</string>
+    <string name="online_bibles_remove">መሸጎጫ አጽዳ</string>
+    <string name="online_bibles_books_count">%1$d መጻሕፍት</string>
+    <string name="online_bibles_empty">ምንም የአማርኛ መጽሐፍ ቅዱስ አልተገኘም።</string>
+    <string name="online_bibles_loading">የ1954 እና NASV ምንጮችን በመፈተሽ ላይ…</string>
+    <string name="online_bibles_offline_hint">ከመስመር ውጭ፦ ቀደም ሲል የተከፈቱ ምዕራፎች መነበብ ይችላሉ።</string>
+    <string name="online_bibles_chapter_offline_error">የ%1$s ምዕራፍን ከመስመር ውጭ መክፈት አልተቻለም። አንድ ጊዜ ከበይነመረብ ጋር ተገናኝተው ይክፈቱት።</string>
+    <string name="online_bibles_added_toast">%1$s ተመርጧል</string>
+    <string name="online_bibles_removed_toast">የ%1$s መሸጎጫ ጸድቷል</string>
+    <string name="online_bibles_cached_note">የተከፈቱ ምዕራፎች ከመስመር ውጭ ይቀራሉ</string>
+    <string name="online_bibles_cached_chapters_count">%1$d ምዕራፎች ከመስመር ውጭ ተቀምጠዋል</string>
+</resources>

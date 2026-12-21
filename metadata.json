@@ -1,0 +1,6 @@
+{
+  "name": "Tik-Bible",
+  "description": "Offline-first Bible reading discipline app that blocks social media apps until today's Scripture goal is completed.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

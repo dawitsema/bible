@@ -1,0 +1,21 @@
+{
+  "name": "tikbible-functions",
+  "private": true,
+  "description": "Firebase Cloud Functions v2 proxy protecting API_BIBLE_KEY in Secret Manager with App Check enforcement.",
+  "engines": {
+    "node": "22"
+  },
+  "main": "lib/index.js",
+  "scripts": {
+    "build": "tsc",
+    "build:watch": "tsc --watch",
+    "deploy": "firebase deploy --only functions"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.2",
+    "firebase-functions": "^6.3.2"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.3"
+  }
+}

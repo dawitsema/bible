@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#FAF6EE"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="28dp">
+
+    <ImageView
+        android:layout_width="136dp"
+        android:layout_height="136dp"
+        android:layout_marginBottom="20dp"
+        android:contentDescription="@string/cd_bible_logo"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_bible_logo" />
+
+    <TextView
+        android:id="@+id/overlay_blocked_app_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:text="@string/overlay_default_title"
+        android:textColor="#1E3A5F"
+        android:textSize="22sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:gravity="center"
+        android:lineSpacingExtra="4dp"
+        android:text="@string/overlay_subtitle"
+        android:textColor="#4A453D"
+        android:textSize="15sp" />
+
+    <TextView
+        android:id="@+id/overlay_passage_preview"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        android:background="#F3ECE0"
+        android:gravity="center"
+        android:padding="14dp"
+        android:textColor="#1E3A5F"
+        android:textSize="16sp"
+        android:textStyle="bold" />
+
+    <Button
+        android:id="@+id/overlay_btn_read_now"
+        android:layout_width="match_parent"
+        android:layout_height="54dp"
+        android:layout_marginTop="24dp"
+        android:backgroundTint="#1E3A5F"
+        android:text="@string/overlay_read_todays_passage"
+        android:textAllCaps="false"
+        android:textColor="#FFFFFF"
+        android:textSize="16sp" />
+
+    <Button
+        android:id="@+id/overlay_btn_go_home"
+        style="?android:attr/borderlessButtonStyle"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginTop="10dp"
+        android:text="@string/overlay_return_home"
+        android:textAllCaps="false"
+        android:textColor="#6B6257"
+        android:textSize="15sp" />
+</LinearLayout>

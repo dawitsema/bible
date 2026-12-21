@@ -1,0 +1,27 @@
+{
+  "entities": {
+    "CloudAiUsage": {
+      "title": "CloudAiUsage",
+      "description": "Smallest possible per-user daily AI quota record (only messageCount and server updatedAt, capped at 15/day). No email, profile, saved verses, highlights, or reading history is stored in Firestore.",
+      "type": "object",
+      "properties": {
+        "messageCount": { "type": "integer" },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "messageCount",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/ai_usage/{logicalDate}": {
+      "schema": { "$ref": "#/entities/CloudAiUsage" },
+      "description": "Single-day AI verse-study message counter (max 15). No collection listing allowed."
+    }
+  }
+}
